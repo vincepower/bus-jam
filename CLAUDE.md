@@ -45,17 +45,17 @@ Hard was tuned by simulation. A sixth bay or a fourth boarding spot makes it abo
 - **Screen edges:** the page uses `viewport-fit=cover`, so every edge needs its own `env(safe-area-inset-*)` padding: top and bottom on `#app`, left and right on `body`, all four on the dialogs. A folded iPhone Duo has its status icons down the right side. Safari keeps pages clear of them, but full-screen in-app web views do not, so test there too.
 - `ask()`: the custom confirm and win/lose dialog. Browser alerts are blocked where the game is hosted.
 
-## Site copy
-The game is published at https://eh.fo/games/bus-jam/ from the separate `~/code/eh.fo` repository. After every change to the game, once it is tested, copy it there:
+## Publishing
+The game is live at https://eh.fo/games/bus-jam/. Edit it here only. When asked to publish, test it, commit, push to `main`, then run this from this folder:
 
 ```bash
-mkdir -p ~/code/eh.fo/site/games/bus-jam && cp bus-jam.html ~/code/eh.fo/site/games/bus-jam/index.html && cp manifest.json ~/code/eh.fo/site/games/bus-jam/
+~/code/eh.fo/publish-game.sh bus-jam
 ```
 
-- Edit `bus-jam.html` here, never the copy.
-- `manifest.json` sets the app scope to `../` (all of `/games/`). Without it, a Bus Jam icon on an iPhone Home Screen opens the games list with browser bars around it.
-- If the game gains more supporting files, such as icons, copy those into the same folder too. Everything in `site/` is public, so leave out notes such as this file.
-- Copying does not publish. Neither does pushing to GitHub: `./deploy.sh websites pages` in that repository uploads `site/` without touching the AWS setup. Commit, push or deploy only when asked.
+- That is all it takes: there is no need to read, copy into or deploy from the eh.fo repo. It is safe to run while other games are being published.
+- It publishes only `bus-jam.html`, `manifest.json` and an `assets/` folder if there is one. Put any icons or sounds in `assets/`. Notes and tests stay off the site.
+- `manifest.json` sets the app scope to `../` (all of `/games/`), so the game opens without browser bars from the Home Screen.
+- This repo is public, so keep private details out of it.
 
 ## Ideas discussed but not built
 - Bays restyled as bus shelters, to match the cartoon look.
