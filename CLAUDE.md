@@ -49,6 +49,18 @@ Hard was tuned by simulation. A sixth bay or a fourth boarding spot makes it abo
 - `icon.svg`: the browser tab icon. A simplified bus on a 16-unit grid, so it stays clear at 16px on light and dark tabs.
 - `icon-180.png` (iPhone Home Screen), `icon-192.png` and `icon-512.png` (manifest): a more detailed bus on a road. They fill the whole square, because phones round the corners themselves.
 
+## Testing
+Node is not installed on this Mac, so run the board test with the built-in engine, from this folder. It takes about 4 seconds:
+
+```bash
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc test-gen.js
+```
+
+- For each mode at three streaks it deals 200 boards and checks that they follow the dealing rules, that seats match passengers, that at least 98% can be won, and that Hard is harder than Medium.
+- Run it after changing `MODES`, `gen()`, `newLevel()`, `tap()` or `tick()`.
+- It runs the game's real script. It also has its own copy of the boarding rules, `board()`, for searching quickly; if you change how boarding works in `tick()`, change that too. The test fails if the two disagree.
+- It does not cover touch, saving or layout. Check those in a browser.
+
 ## Publishing
 The game is live at https://eh.fo/games/bus-jam/. Edit it here only. When asked to publish, test it, commit, push to `main`, then run this from this folder:
 
