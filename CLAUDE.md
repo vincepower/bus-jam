@@ -1,6 +1,6 @@
 # Bus Jam
 
-A casual bus-parking color-matching puzzle for phones. The whole game lives in one file, `bus-jam.html`: HTML, CSS and plain JavaScript, with no libraries, no build step and no image files. All graphics are SVG generated in JavaScript.
+A casual bus-parking color-matching puzzle for phones. The whole game lives in one file, `bus-jam.html`: HTML, CSS and plain JavaScript, with no libraries and no build step. All in-game graphics are SVG generated in JavaScript; the only image files are the app icons in `assets/`.
 
 ## How the game plays
 - **Lot:** buses sit on a square grid and each one faces a direction. Tapping a bus drives it out that way, but only if nothing blocks its path. When it is blocked, the tapped bus shakes, white dots trace its path, the blocking bus pulses red and a ✕ marks the collision cell. When the bays are full, the bays shake instead.
@@ -45,6 +45,10 @@ Hard was tuned by simulation. A sixth bay or a fourth boarding spot makes it abo
 - **Screen edges:** the page uses `viewport-fit=cover`, so every edge needs its own `env(safe-area-inset-*)` padding: top and bottom on `#app`, left and right on `body`, all four on the dialogs. A folded iPhone Duo has its status icons down the right side. Safari keeps pages clear of them, but full-screen in-app web views do not, so test there too.
 - `ask()`: the custom confirm and win/lose dialog. Browser alerts are blocked where the game is hosted.
 
+## Icons (`assets/`)
+- `icon.svg`: the browser tab icon. A simplified bus on a 16-unit grid, so it stays clear at 16px on light and dark tabs.
+- `icon-180.png` (iPhone Home Screen), `icon-192.png` and `icon-512.png` (manifest): a more detailed bus on a road. They fill the whole square, because phones round the corners themselves.
+
 ## Publishing
 The game is live at https://eh.fo/games/bus-jam/. Edit it here only. When asked to publish, test it, commit, push to `main`, then run this from this folder:
 
@@ -59,6 +63,6 @@ The game is live at https://eh.fo/games/bus-jam/. Edit it here only. When asked 
 
 ## Ideas discussed but not built
 - Bays restyled as bus shelters, to match the cartoon look.
-- A full PWA: a service worker for offline play and a Bus Jam icon (the basic manifest exists).
+- A full PWA: a service worker for offline play (the manifest and icons exist).
 - A Capacitor wrapper for the iOS and Android app stores.
 - A solver to guarantee that every board can be won, bays included.
