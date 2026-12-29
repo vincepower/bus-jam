@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bus Jam</title>
+<meta name="claude:search" content="A casual bus parking puzzle game. Tap buses to drive them out of a grid lot into waiting bays, where passengers of the matching color board them. Bright colored buses on a gray lot, built for phones. Similar to Bus Fever or Bus Jam style traffic jam puzzles.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f4f1ea;--fg:#222;--slot:#e3e0d8;--btn:#222;--btnfg:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1d21;--fg:#eee;--slot:#2a2d33;--btn:#eee;--btnfg:#111}}
+:root[data-theme="dark"]{--bg:#1b1d21;--fg:#eee;--slot:#2a2d33;--btn:#eee;--btnfg:#111}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;overflow:hidden}
+body{margin:0;box-sizing:border-box;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
+#app{width:100%;max-width:520px;height:100dvh;box-sizing:border-box;padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
+h1{font-size:15px;margin:0;display:flex;justify-content:space-between;align-items:center;flex:none}
+h1 button{padding:6px 10px;font-size:13px}
+.hard .bus{padding:.35%}
+.hard .bus>div{border-radius:6px}
+.hard #bays{gap:5px}
+.hard .seats{gap:2px}
+.hard .seat{box-sizing:border-box;width:7px;height:7px;border-width:1.5px}
+h1 button{white-space:nowrap}
+h1>span:first-child{display:flex;align-items:center;gap:8px}
+#home{display:flex;align-items:center;background:var(--btn);color:var(--btnfg);border-radius:10px;padding:6px 8px;-webkit-touch-callout:none}
+#home[hidden]{display:none}
+#home svg{width:17px;height:17px;display:block}
+@media (max-width:360px){h1 button{padding:6px 7px;font-size:12px}#home{padding:6px}h1>span:first-child{gap:6px}}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))}
+#dlg[hidden],#mdlg[hidden]{display:none}
+#mdlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))}
+#mdlg .box{background:var(--bg);color:var(--fg);border-radius:16px;padding:20px;width:100%;max-width:300px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#mdlg h2{margin:0 0 8px;font-size:22px}
+#mdlg p{margin:0 0 14px;font-size:14px;opacity:.8}
+#mdlg .col{display:flex;flex-direction:column;gap:8px}
+#mdlg .col button{padding:12px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+#mdlg .col button small{opacity:.7;font-size:12px}
+#mdlg .col button.cur{outline:3px solid #f39c12;outline-offset:2px}
+#mdlg .alt{background:var(--slot);color:var(--fg);justify-content:center!important}
+#dlg .box{background:var(--bg);color:var(--fg);border-radius:16px;padding:20px;width:100%;max-width:300px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#dlg p{margin:0 0 16px;font-size:16px;font-weight:600}
+#dlg h2{margin:0 0 8px;font-size:26px}
+#dlg h2:empty{display:none}
+#dlg .row{display:flex;gap:10px}
+#dlg .row button{flex:1;padding:12px}
+#dlg .alt{background:var(--slot);color:var(--fg)}
+#lot{position:relative;touch-action:manipulation;flex:none;align-self:center;width:min(100%,calc(100dvh - 235px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));aspect-ratio:1;background:radial-gradient(circle at 30% 20%,#4a4f57,#383c43 70%);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 5px #6b7078,inset 0 0 0 7px #2a2d32,inset 0 3px 10px rgba(0,0,0,.45)}
+#lot svg.paint{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bus{position:absolute;padding:1%;touch-action:manipulation;cursor:pointer;box-sizing:border-box;transition:left .2s,top .2s}
+.bus>div{position:relative;width:100%;height:100%;border-radius:12px}
+.bus .lift{filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.bus svg.v25{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.shake{animation:sh .25s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.trail{position:absolute;pointer-events:none;z-index:2;display:flex;align-items:center;justify-content:center}
+.trail::after{content:'';width:30%;height:30%;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.25);animation:fade .9s forwards}
+.xmark{position:absolute;pointer-events:none;z-index:4;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(9vw,34px);color:#fff;text-shadow:0 0 4px #000,0 0 2px #000;animation:fade .9s forwards}
+.blocker{z-index:3}
+.blocker>div{animation:blk .9s}
+@keyframes blk{0%,100%{box-shadow:inset 0 -4px rgba(0,0,0,.25)}20%,60%{box-shadow:0 0 0 4px #fff,0 0 0 7px #e11;transform:scale(1.06)}}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+.baysfull{animation:sh .25s 2}
+.baysfull .bay{outline:3px solid #e11;outline-offset:-3px}
+#bays{display:flex;gap:8px}
+.bay{flex:1;height:48px;background:var(--slot);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px}
+.bay .b{width:80%;height:14px;border-radius:8px}
+.seats{display:flex;gap:3px}
+.seat{width:8px;height:8px;border-radius:50%;border:2px solid rgba(128,128,128,.6)}
+#queue{display:flex;gap:5px;align-items:center;height:32px;flex:none}
+.p{width:18px;height:27px;flex:none;display:flex;align-items:center;justify-content:center}
+.p svg.pp{width:100%;height:100%;overflow:visible}
+.p.f{width:34px;height:34px;border-radius:50%;padding:2px 6px 3px;box-sizing:border-box;background:var(--bg);box-shadow:0 0 0 2px var(--fg)}
+.p.e{background:transparent;box-shadow:none;border:2px dashed rgba(128,128,128,.6);box-sizing:border-box}
+#front{display:flex;justify-content:center;align-items:center;gap:12px;height:44px;flex:none;background:var(--slot);border-radius:12px;position:relative}
+#front::before{content:'▲ boarding';position:absolute;left:10px;font-size:10px;opacity:.55;letter-spacing:.03em}
+#queue{justify-content:center}
+#queue .fl{flex:none;width:26px;height:30px;color:var(--fg);opacity:.6;animation:nudge 1.2s ease-in-out infinite}
+@keyframes nudge{50%{transform:translate(-2px,-2px)}}
+#queue .ch{flex:none;font-size:13px;opacity:.4;margin:0 -1px;font-weight:700}
+#queue{gap:4px}
+button{background:var(--btn);color:var(--btnfg);border:0;border-radius:10px;padding:10px 14px;font-size:14px}
+</style></head><body><div id="app">
+<h1><span><a id="home" href="../" aria-label="All games" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></svg></a><span>🔥 <span id="lv">0</span></span></span><span><button id="md" aria-haspopup="dialog">Easy ▾</button> <button id="sh">🔀</button> <button id="rs">Reset</button> <button id="ng">New game</button></span></h1>
+<div id="lot"></div>
+<div id="bays"></div>
+<div id="front"></div>
+<div id="queue"></div>
+<div id="mdlg" class="dlgx" hidden><div class="box"><h2>Difficulty</h2><p>Each mode keeps its own board and win streak.</p><div class="col"><button data-m="e">Easy <small>6×6 · 4 bays</small></button><button data-m="m">Medium <small>9×9 · 5 bays</small></button><button data-m="h">Hard <small>12×12 · 5 bays</small></button><button id="mcan" class="alt">Cancel</button></div></div></div>
+<div id="dlg" hidden><div class="box"><h2 id="dt"></h2><p id="dq"></p><div class="row"><button id="dn" class="alt">Cancel</button><button id="dy">Yes</button></div></div></div>
+</div>
+<script>
+let N=6,NC=4,BAYS=4,hard=false,mode='e';
+const MODES={e:{name:'Easy',N:6,NC:4,BAYS:4,F:3,tries:600,count:l=>Math.min(8+l,11)},
+ m:{name:'Medium',N:9,NC:5,BAYS:5,F:3,tries:2000,count:l=>Math.min(13+l,20)},
+ h:{name:'Hard',N:12,NC:5,BAYS:5,F:3,tries:4000,count:l=>Math.min(18+(l+1)*2,30)}};
+const COL=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6'],AR=['▲','►','▼','◄'];
+const FRONT=()=>MODES[mode].F;
+function shade(h,f){const n=parseInt(h.slice(1),16);return`rgb(${(n>>16)*f|0},${(n>>8&255)*f|0},${(n&255)*f|0})`}
+function car(b){
+ // cartoon "bubble" car: side profile when driving left/right, front or back view when driving down/up
+ const d=b.d,c=COL[b.c],dk=shade(c,.72),O='#1b1f24',gl='#2c4a6b',bump='#c9ccd1';
+ let g=`<ellipse cx="50" cy="92" rx="42" ry="5" fill="rgba(0,0,0,.2)"/>`;
+ const wheel=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#2b2f36" stroke="${O}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${r*.48}" fill="#e9e2cf" stroke="${O}" stroke-width="2"/>`;
+ if(hor(b)){
+  // station wagon side profile: long flat roof, upright tailgate, short hood
+  let s=`<path d="M24 9 L64 9" stroke="#8a8f97" stroke-width="3" stroke-linecap="round"/>`
+   +`<path d="M5 46 Q5 40 11 40 L14 40 L18 16 Q19 12 24 12 L66 12 Q70 12 72 15 L82 38 L90 40 Q95 41 95 47 L95 66 Q95 72 89 72 L11 72 Q5 72 5 66Z" fill="${c}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`
+   +`<rect x="9" y="63" width="82" height="5" rx="2.5" fill="${dk}"/>`
+   +`<path d="M21 36 L24 18 L36 18 L36 36Z" fill="${gl}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`
+   +`<rect x="40" y="18" width="15" height="18" rx="1.5" fill="${gl}" stroke="${O}" stroke-width="2.5"/>`
+   +`<path d="M59 18 L67 18 L75 36 L59 36Z" fill="${gl}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`
+   +`<path d="M43 33 L47 21 L50 21 L46 33Z M62 32 L64 21 L66 21 L64 32Z" fill="rgba(255,255,255,.45)"/>`
+   +`<path d="M24 15 L64 15" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/>`
+   +`<rect x="87" y="48" width="7" height="9" rx="2" fill="#ffd36b" stroke="${O}" stroke-width="2"/>`
+   +`<rect x="6" y="48" width="5" height="9" rx="2" fill="#e74c3c" stroke="${O}" stroke-width="1.5"/>`
+   +`<rect x="3" y="66" width="94" height="8" rx="3" fill="${bump}" stroke="${O}" stroke-width="2.5"/>`
+   +wheel(27,78,13)+wheel(73,78,13);
+  g+=d==3?`<g transform="translate(100 0) scale(-1 1)">${s}</g>`:s;
+  return arrowSvg(g,hard?{x0:20,y0:34,x1:80,y1:74}:{x0:24,y0:38,x1:76,y1:72},d,100,100);
+ }
+ const front=d==2;
+ g+=`<rect x="8" y="66" width="18" height="24" rx="7" fill="#2b2f36" stroke="${O}" stroke-width="3"/><rect x="74" y="66" width="18" height="24" rx="7" fill="#2b2f36" stroke="${O}" stroke-width="3"/>`
+  +`<path d="M7 44 L7 17 Q7 9 15 9 L85 9 Q93 9 93 17 L93 44Z" fill="${c}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`
+  +`<rect x="7" y="40" width="86" height="40" rx="10" fill="${c}" stroke="${O}" stroke-width="4"/>`
+  +(front?`<rect x="15" y="19" width="70" height="22" rx="4" fill="${gl}" stroke="${O}" stroke-width="2.5"/><path d="M26 37 L33 23 L38 23 L31 37Z" fill="rgba(255,255,255,.45)"/>`
+         :`<rect x="20" y="22" width="60" height="18" rx="4" fill="${gl}" stroke="${O}" stroke-width="2.5"/>`)
+  +`<path d="M18 13 L82 13" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/>`
+  +(front?`<rect x="12" y="52" width="17" height="11" rx="3" fill="#ffd36b" stroke="${O}" stroke-width="2.5"/><rect x="71" y="52" width="17" height="11" rx="3" fill="#ffd36b" stroke="${O}" stroke-width="2.5"/><rect x="36" y="54" width="28" height="8" rx="2" fill="${gl}" stroke="${O}" stroke-width="2"/>`
+         :`<rect x="13" y="54" width="13" height="8" rx="4" fill="#e74c3c" stroke="${O}" stroke-width="2"/><rect x="74" y="54" width="13" height="8" rx="4" fill="#e74c3c" stroke="${O}" stroke-width="2"/><rect x="41" y="68" width="18" height="7" rx="2" fill="#f4efe4" stroke="${O}" stroke-width="1.5"/>`)
+  +`<rect x="5" y="74" width="90" height="8" rx="3" fill="${bump}" stroke="${O}" stroke-width="2.5"/>`;
+ return arrowSvg(g,hard?{x0:22,y0:22,x1:78,y1:86}:{x0:22,y0:24,x1:78,y1:84},d,100,100)}
+function arrowSvg(g,ab,d,W,H){
+ const O='#1b1f24',along=(d%2)?ab.x1-ab.x0:ab.y1-ab.y0, across=(d%2)?ab.y1-ab.y0:ab.x1-ab.x0;
+ const a=along-4, bw=Math.min(across-4,a*1.3), hl=Math.min(a*.55,bw*.8), sw2=bw*.56;
+ const pts=[[0,-sw2/2],[a-hl,-sw2/2],[a-hl,-bw/2],[a,0],[a-hl,bw/2],[a-hl,sw2/2],[0,sw2/2]];
+ const cx=(ab.x0+ab.x1)/2, cy=(ab.y0+ab.y1)/2;
+ const P=pts.map(([u,v])=>{u-=a/2;return d==1?[cx+u,cy+v]:d==3?[cx-u,cy+v]:d==2?[cx+v,cy+u]:[cx+v,cy-u]});
+ g+=`<path d="M${P.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L')}Z" fill="#fff" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`;
+ return`<svg class="v25" viewBox="0 0 ${W} ${H}">${g}</svg>`}
+let paintCache={};
+function paint(){if(paintCache[N])return paintCache[N];const S=N*100;let g='';
+ for(let i=1;i<N;i++){const v=i*100;
+  g+=`<line x1="${v}" y1="0" x2="${v}" y2="${S}"/><line x1="0" y1="${v}" x2="${S}" y2="${v}"/>`}
+ let t='';for(let i=1;i<N;i++)for(let j=1;j<N;j++)t+=`<path d="M${i*100-14} ${j*100}h28M${i*100} ${j*100-14}v28"/>`;
+ let sp='';let r=7;for(let k=0;k<N*N*3;k++){r=(r*9301+49297)%233280;const x=r/233280*S;r=(r*9301+49297)%233280;const y=r/233280*S;sp+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${1.5+k%3}"/>`}
+ return paintCache[N]=`<svg class="paint" viewBox="0 0 ${S} ${S}" preserveAspectRatio="none"><g fill="rgba(255,255,255,.05)">${sp}</g><g stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-dasharray="20 14" stroke-dashoffset="10">${g}</g><g stroke="rgba(255,255,255,.75)" stroke-width="4" stroke-linecap="round" fill="none">${t}</g></svg>`}
+function veh(b){
+ if(b.len==1)return car(b);
+ const cw=hor(b)?b.len:1,ch=hor(b)?1:b.len,W=cw*100,H=ch*100,L=b.len,d=b.d;
+ const c=COL[b.c],side=shade(c,.68),O='#1b1f24',gl='#24405f',p=5;
+ const F=hor(b)?24:20, rb=H-p-F;              // roof bottom
+ let g='';
+ // ground shadow
+ g+=`<rect x="${p+2}" y="${H-p-8}" width="${W-2*p-4}" height="10" rx="5" fill="rgba(0,0,0,.18)"/>`;
+ // wheels
+ const wy=H-p-12, wxs=hor(b)?(L==3?[p+12,W/2-10,W-p-32]:[p+12,W-p-32]):[p+5,W-p-25];
+ wxs.forEach(x=>g+=`<rect x="${x}" y="${wy}" width="20" height="15" rx="6" fill="#2b2f36" stroke="${O}" stroke-width="3"/>`);
+ // side / front / rear face
+ g+=`<rect x="${p}" y="${rb-16}" width="${W-2*p}" height="${H-p-wy+ (wy-(rb-16)) -4}" rx="14" fill="${side}" stroke="${O}" stroke-width="4"/>`;
+ const fy=rb+3;
+ if(hor(b)){
+  const n=L*2+1,x0=p+14,x1=W-p-14,ww=((x1-x0)-(n-1)*5)/n;
+  for(let k=0;k<n;k++)g+=`<rect x="${x0+k*(ww+5)}" y="${fy}" width="${ww}" height="11" rx="3" fill="${gl}"/><rect x="${x0+k*(ww+5)+2}" y="${fy+2}" width="${ww*.45}" height="3" rx="1.5" fill="rgba(255,255,255,.45)"/>`;
+  const fx=d==1?W-p-7:p+3, bx=d==1?p+3:W-p-7;
+  g+=`<rect x="${fx}" y="${fy}" width="4" height="9" rx="2" fill="#ffe680"/><rect x="${bx}" y="${fy}" width="4" height="9" rx="2" fill="#e74c3c"/>`;
+ }else if(d==2){ // front visible
+  g+=`<rect x="${p+12}" y="${fy-2}" width="${W-2*p-24}" height="10" rx="4" fill="${gl}"/><rect x="${p+16}" y="${fy}" width="${(W-2*p-24)*.4}" height="3" rx="1.5" fill="rgba(255,255,255,.45)"/>`
+   +`<circle cx="${p+9}" cy="${fy+3}" r="3.5" fill="#ffe680"/><circle cx="${W-p-9}" cy="${fy+3}" r="3.5" fill="#ffe680"/>`;
+ }else{ // rear visible
+  g+=`<rect x="${p+26}" y="${fy-2}" width="${W-2*p-52}" height="8" rx="3" fill="${gl}"/>`
+   +`<rect x="${p+8}" y="${fy-1}" width="9" height="6" rx="2" fill="#e74c3c"/><rect x="${W-p-17}" y="${fy-1}" width="9" height="6" rx="2" fill="#e74c3c"/>`;
+ }
+ // roof
+ g+=`<rect x="${p}" y="${p}" width="${W-2*p}" height="${rb-p}" rx="16" fill="${c}" stroke="${O}" stroke-width="4"/>`
+  +`<rect x="${p+10}" y="${p+5}" width="${W-2*p-20}" height="5" rx="2.5" fill="rgba(255,255,255,.5)"/>`;
+ // roof: one big centered arrow, no seats
+ const ix0=p+9,iy0=p+(hor(b)?8:12),ix1=W-p-9,iy1=rb-(hor(b)?3:7), mx=(ix0+ix1)/2, my=(iy0+iy1)/2;
+ const cap=hard?80:72;
+ let ab;
+ if(hor(b)){const al=Math.min(ix1-ix0,cap);ab={x0:mx-al/2,y0:iy0,x1:mx+al/2,y1:iy1}}
+ else{const al=Math.min(iy1-iy0,cap);ab={x0:ix0,y0:my-al/2,x1:ix1,y1:my+al/2}}
+ return arrowSvg(g,ab,d,W,H)}
+const ppl=x=>{const c=COL[x%10],O='#1b1f24',dk=shade(c,.62),dress=x>=10;
+ return`<svg viewBox="0 0 40 60" class="pp"><ellipse cx="20" cy="56" rx="12" ry="3.5" fill="rgba(0,0,0,.25)"/>`
+ +`<rect x="12" y="${dress?42:36}" width="7" height="${dress?14:19}" rx="3.5" fill="${dress?'#ffd9b8':dk}" stroke="${O}" stroke-width="2.5"/><rect x="21" y="${dress?42:36}" width="7" height="${dress?14:19}" rx="3.5" fill="${dress?'#ffd9b8':dk}" stroke="${O}" stroke-width="2.5"/>`
+ +(dress?`<path d="M13 23 Q20 19 27 23 L33 46 Q20 50 7 46Z" fill="${c}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`
+        :`<rect x="9" y="21" width="22" height="22" rx="9" fill="${c}" stroke="${O}" stroke-width="2.5"/>`)
+ +`<rect x="${dress?15:13}" y="25" width="4" height="9" rx="2" fill="rgba(255,255,255,.5)"/>`
+ +`<circle cx="20" cy="12" r="9" fill="#ffd9b8" stroke="${O}" stroke-width="2.5"/>`
+ +`<path d="M11.5 11 Q12 3 20 3 Q28 3 28.5 11 Q24 7 20 8 Q15 8 11.5 11Z" fill="#5a3a26" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`
+ +(dress?`<path d="M11 10 Q9 18 12 21 M29 10 Q31 18 28 21" fill="none" stroke="#5a3a26" stroke-width="3" stroke-linecap="round"/>`:'')
+ +`</svg>`};
+let level=0,buses,bays,queue,busy,start,used=false,timer=0;
+// each mode's streak and board in progress, kept across mode switches and page reloads
+const STORE='bus-jam-v1';let saves={};
+function save(){saves[mode]={level,start,buses,bays,queue,used};
+ try{localStorage.setItem(STORE,JSON.stringify({mode,saves}))}catch(e){}} // storage can be blocked where the game is hosted
+function next(ms){busy=true;clearTimeout(timer);timer=setTimeout(tick,ms)}
+const $=id=>document.getElementById(id);
+const hor=b=>b.d%2==1;
+const cells=b=>[...Array(b.len)].map((_,i)=>hor(b)?[b.x+i,b.y]:[b.x,b.y+i]);
+function path(b){const r=[];
+ if(b.d==0)for(let y=b.y-1;y>=0;y--)r.push([b.x,y]);
+ if(b.d==2)for(let y=b.y+b.len;y<N;y++)r.push([b.x,y]);
+ if(b.d==3)for(let x=b.x-1;x>=0;x--)r.push([x,b.y]);
+ if(b.d==1)for(let x=b.x+b.len;x<N;x++)r.push([x,b.y]);
+ return r}
+const key=c=>c[1]*N+c[0];
+function gen(nb){for(;;){const bs=[];let t=0;
+ while(bs.length<nb&&t++<MODES[mode].tries){
+  const len=1+Math.floor(Math.random()*3),d=Math.floor(Math.random()*4),x=Math.floor(Math.random()*N),y=Math.floor(Math.random()*N);
+  const b={x,y,len,d,c:bs.length%NC};
+  const cs=cells(b);
+  if(cs.some(c=>c[0]>=N||c[1]>=N))continue;
+  const o=new Set();bs.forEach(q=>cells(q).forEach(c=>o.add(key(c))));
+  if(cs.some(c=>o.has(key(c)))||path(b).some(c=>o.has(key(c))))continue;
+  bs.push(b)}
+ if(bs.length==nb)return bs}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newLevel(){
+ const bs=gen(MODES[mode].count(level));
+ const q=[];bs.forEach(b=>{for(let i=0;i<b.len*2;i++)q.push(b.c+(Math.random()<.5?10:0))});
+ start={bs:JSON.parse(JSON.stringify(bs)),q:shuffle(q)};load()}
+function load(){buses=JSON.parse(JSON.stringify(start.bs));queue=[...start.q];bays=Array(BAYS).fill(null);clearTimeout(timer);busy=false;used=false;render()}
+function render(){
+ save();
+ $('lv').textContent=level;$('sh').disabled=used;$('sh').style.opacity=used?.4:1;
+ const lot=$('lot');lot.innerHTML=paint();
+ buses.forEach((b,i)=>{const e=document.createElement('div');e.className='bus';
+  const w=hor(b)?b.len:1,h=hor(b)?1:b.len,s=100/N;
+  e.style.cssText=`left:${b.x*s}%;top:${b.y*s}%;width:${w*s}%;height:${h*s}%`;
+  e.innerHTML=`<div class="lift">${veh(b)}</div>`;
+  lot.appendChild(e)});
+ $('bays').innerHTML=bays.map(s=>s?`<div class="bay"><div class="b" style="background:${COL[s.c]};width:${s.k*13}%"></div><div class="seats">${[...Array(s.k)].map((_,i)=>`<div class="seat" style="${i<s.n?`background:${COL[s.c]};border-color:${COL[s.c]}`:''}"></div>`).join('')}</div></div>`:'<div class="bay" style="opacity:.5">empty</div>').join('');
+ const F=FRONT(),rest=queue.slice(F),SHOW=hard?7:8;
+ $('front').innerHTML=[...Array(F)].map((_,i)=>i<queue.length?`<div class="p f">${ppl(queue[i])}</div>`:'<div class="p f e"></div>').join('');
+ $('queue').innerHTML=(rest.length?'<svg class="fl" viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 24H11a5 5 0 0 1-5-5V5"/><path d="M1 10l5-5 5 5"/></svg>':'')+rest.slice(0,SHOW).map((c,i)=>(i?'<span class="ch">‹</span>':'')+`<div class="p" style="opacity:${1-i*.06}">${ppl(c)}</div>`).join('')+(rest.length>SHOW?`<span>+${rest.length-SHOW}</span>`:'');
+}
+// small cells still get a 44px target: a tap just outside a vehicle picks the nearest one
+$('lot').onpointerdown=ev=>{ev.preventDefault();
+ const els=[...$('lot').querySelectorAll('.bus')],slop=Math.max(0,(44-$('lot').clientWidth/N)/2);let best=-1,bd=Infinity;
+ els.forEach((e,i)=>{const r=e.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-ev.clientX,0,ev.clientX-r.right),Math.max(r.top-ev.clientY,0,ev.clientY-r.bottom));if(d<bd){bd=d;best=i}});
+ if(best>=0&&bd<=slop)tap(best,els[best])};
+function flash(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),900)}
+function tap(i,e){
+ const b=buses[i];if(!b)return;
+ const o=new Set();buses.forEach((q,j)=>{if(j!=i)cells(q).forEach(c=>o.add(key(c)))});
+ const slot=bays.indexOf(null);
+ const pth=path(b),hit=pth.findIndex(c=>o.has(key(c)));
+ if(hit>=0||slot<0){flash(e,'shake');
+  if(hit>=0){const lot=$('lot'),s=100/N;
+   pth.slice(0,hit).forEach(c=>{const d=document.createElement('div');d.className='trail';d.style.cssText=`left:${c[0]*s}%;top:${c[1]*s}%;width:${s}%;height:${s}%`;lot.appendChild(d);setTimeout(()=>d.remove(),900)});
+   const bk=pth[hit],j=buses.findIndex((q,k)=>k!=i&&cells(q).some(c=>key(c)==key(bk)));
+   const el=lot.querySelectorAll('.bus')[j];if(el)flash(el,'blocker');
+   const x=document.createElement('div');x.className='xmark';x.textContent='✕';x.style.cssText=`left:${bk[0]*s}%;top:${bk[1]*s}%;width:${s}%;height:${s}%`;lot.appendChild(x);setTimeout(()=>x.remove(),900)}
+  else{flash($('bays'),'baysfull')}
+  return}
+ buses.splice(i,1);bays[slot]={c:b.c,n:0,k:b.len*2};render();if(!busy)next(300)}
+function tick(){
+ let j=bays.findIndex(s=>s&&s.n>=s.k);
+ if(j>=0){bays[j]=null;render();return next(250)}
+ if(queue.length){const out=new Set();
+  for(let i=0;i<Math.min(FRONT(),queue.length);i++){const s=bays.find(s=>s&&s.c==queue[i]%10&&s.n<s.k);if(s){s.n++;out.add(i)}}
+  if(out.size){queue=queue.filter((_,i)=>!out.has(i));render();return next(250)}}
+ busy=false;
+ if(!queue.length){level++;render();ask('Win streak: '+level+(level>2?' 🔥':''),'Start new game',newLevel,null,'🎉 You win!')}
+ else if(bays.every(s=>s))ask('Bays are full and nobody in the front row can board.'+(level?' Retry this board to keep your streak of '+level+', or start a new game from 0.':''),'New game',()=>{level=0;newLevel()},'Retry board','🚫 Game over')
+}
+let pending=null;
+let pendingNo=null;
+function ask(q,yes,fn,no='Cancel',title='',noFn=null){$('dt').textContent=title;$('dq').textContent=q;$('dy').textContent=yes;
+ $('dn').textContent=no||'';$('dn').style.display=no?'':'none';pending=fn;pendingNo=noFn||(no=='Retry board'?load:null);$('dlg').hidden=false}
+$('dn').onclick=()=>{$('dlg').hidden=true;const f=pendingNo;pending=null;pendingNo=null;if(f)f()};
+$('dy').onclick=()=>{$('dlg').hidden=true;const f=pending;pending=null;pendingNo=null;if(f)f()};
+$('rs').onclick=()=>ask('Put every bus back and try this board again? Your win streak stays.','Reset',load);
+$('ng').onclick=()=>ask(level?'Start a fresh board? Your win streak of '+level+' will reset to 0.':'Start a fresh board?','New game',()=>{level=0;newLevel()});
+function setMode(m){
+ mode=m;const M=MODES[m],s=saves[m];
+ N=M.N;NC=M.NC;BAYS=M.BAYS;hard=m!='e';level=s?s.level:0;
+ $('app').classList.toggle('hard',hard);$('md').textContent=M.name+' ▾';$('md').setAttribute('aria-label','Difficulty: '+M.name+'. Change');
+ // resume the saved board; a finished one, or one dealt under other bay rules, is replaced
+ if(s&&s.queue.length&&s.bays.length==BAYS){({start,buses,bays,queue,used}=s);render();next(300)}else newLevel();
+ fit()}
+$('md').onclick=()=>{[...document.querySelectorAll('#mdlg [data-m]')].forEach(b=>b.classList.toggle('cur',b.dataset.m==mode));$('mdlg').hidden=false};
+document.querySelectorAll('#mdlg [data-m]').forEach(b=>b.onclick=()=>{$('mdlg').hidden=true;if(b.dataset.m!=mode)setMode(b.dataset.m)});
+$('mcan').onclick=()=>$('mdlg').hidden=true;
+$('sh').onclick=()=>{if(used||buses.length<2)return;
+ const nc=buses.map(b=>b.c);
+ for(let t=0;t<10;t++){
+  [1,2,3].forEach(L=>{const ix=buses.map((b,i)=>b.len==L?i:-1).filter(i=>i>=0);const cs=shuffle(ix.map(i=>buses[i].c));ix.forEach((i,k)=>nc[i]=cs[k])});
+  if(nc.some((c,i)=>c!=buses[i].c))break}
+ if(!nc.some((c,i)=>c!=buses[i].c))return;
+ buses.forEach((b,i)=>b.c=nc[i]);used=true;render()};
+function fit(){const app=$('app'),lot=$('lot'),H=(window.visualViewport?visualViewport.height:innerHeight);
+ app.style.height=H+'px';lot.style.width='0px';
+ const cs=getComputedStyle(app),free=H-($('queue').getBoundingClientRect().bottom-app.getBoundingClientRect().top+parseFloat(cs.paddingBottom)),wmax=app.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+ lot.style.width=Math.max(120,Math.min(wmax,free))+'px'}
+// only where the game sits in a games folder, so there is a list to go back to
+$('home').hidden=!/\/games\/[^/]+\/(index\.html)?$/.test(location.pathname);
+addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+try{const d=JSON.parse(localStorage.getItem(STORE));if(d&&MODES[d.mode]&&d.saves){saves=d.saves;mode=d.mode}}catch(e){}
+setMode(mode);setTimeout(fit,300);
+</script></body></html>

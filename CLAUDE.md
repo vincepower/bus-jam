@@ -1,0 +1,64 @@
+# Bus Jam
+
+A casual bus-parking color-matching puzzle for phones. The whole game lives in one file, `bus-jam.html`: HTML, CSS and plain JavaScript, with no libraries, no build step and no image files. All graphics are SVG generated in JavaScript.
+
+## How the game plays
+- **Lot:** buses sit on a square grid and each one faces a direction. Tapping a bus drives it out that way, but only if nothing blocks its path. When it is blocked, the tapped bus shakes, white dots trace its path, the blocking bus pulses red and a ✕ marks the collision cell. When the bays are full, the bays shake instead.
+- **Bays:** a bus that leaves the lot parks in a free waiting bay.
+- **Passengers:** a single-file line feeds a front "boarding" row. Anyone in that row can board a parked bus of their color, and several can board at once. A bus leaves once it is full.
+- **Capacity:** a 1-cell car holds 2, a 2-cell bus holds 4 and a 3-cell bus holds 6. The queue is generated so that the seats of each color always equal the passengers of that color.
+- **Win:** every passenger has boarded. The win streak goes up and the board gets harder as the streak grows.
+- **Lose:** every bay is full and nobody in the boarding row matches a bus. **Retry board** puts the same board back and keeps the streak; **New game** resets it to 0.
+- **Controls:**
+  - **Reset** puts the same board back and keeps the streak.
+  - **New game** deals a fresh board and resets the streak, after a confirm.
+  - **🔀 Shuffle** works once per round. It swaps colors only among buses of the same length, which keeps seats and passengers balanced.
+  - **Mode button** (the current mode's name with a ▾) opens a picker for Easy, Medium and Hard. Each mode keeps its own streak and its own board in progress, so switching away and back resumes where you left off.
+  - **Home button** (house icon) links to `../`, the list of games. It only shows when the page address is `/games/<name>/`. The board is already saved, so the game resumes on return.
+- **Saving:** the current mode, and every mode's streak and board, are saved in `localStorage` and restored on reload. If storage is blocked, the game still works but forgets on reload.
+
+## Modes (`MODES` object)
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Grid | 6×6 | 9×9 | 12×12 |
+| Bays | 4 | 5 | 5 |
+| Colors | 4 | 5 | 5 |
+| Boarding spots | 3 | 3 | 3 |
+| Vehicles | min(8+streak, 11) | min(13+streak, 20) | min(20+2·streak, 30) |
+
+Hard was tuned by simulation. A sixth bay or a fourth boarding spot makes it about as easy as Medium, or easier.
+
+`hard` (true for Medium and Hard) switches on the larger arrow sizing and the `.hard` CSS for small cells.
+
+## Code map (all inside `<script>`)
+- `gen(n)`: places vehicles at random. A bus is placed only if its exit path is clear of the buses already placed, so removing them in reverse placement order always clears the lot. Bays can still make a board hard to win.
+- `newLevel()`, `load()`, `render()`, `tap()`, `tick()`: dealing a board, resetting it, drawing it, handling a tap, and the boarding loop.
+- `save()`, `setMode()`: `save()` runs on every `render()`. `setMode()` resumes a mode's saved board, or deals a new one if it is finished or its bay count no longer matches `MODES`.
+- `next(ms)`: schedules `tick()`. Always use it, so only one boarding loop runs at a time.
+- `$('lot').onpointerdown`: picks the vehicle for a tap. On small cells it accepts taps just outside a vehicle, for a 44px target.
+- `car(b)`: the 1-cell vehicle, a station wagon. It is drawn in side view when moving left or right, and as a front or back view when moving down or up.
+- `veh(b)`: buses (2 and 3 cells) in a forced "2.5D" view. The roof is on top, and the side, front or rear face always shows toward the bottom of the screen.
+- `arrowSvg()`: draws the white block arrow inside a given box.
+- `ppl(x)`: passenger figures. A queue value of `x % 10` is the color index, and `x >= 10` means the dress variant.
+- `paint()`: the asphalt lot with dashed cell lines and corner "+" marks.
+- `fit()`: sizes the lot to the visible screen height, so nothing needs scrolling on phones.
+- **Screen edges:** the page uses `viewport-fit=cover`, so every edge needs its own `env(safe-area-inset-*)` padding: top and bottom on `#app`, left and right on `body`, all four on the dialogs. A folded iPhone Duo has its status icons down the right side. Safari keeps pages clear of them, but full-screen in-app web views do not, so test there too.
+- `ask()`: the custom confirm and win/lose dialog. Browser alerts are blocked where the game is hosted.
+
+## Site copy
+The game is published at https://eh.fo/games/bus-jam/ from the separate `~/code/eh.fo` repository. After every change to the game, once it is tested, copy it there:
+
+```bash
+mkdir -p ~/code/eh.fo/site/games/bus-jam && cp bus-jam.html ~/code/eh.fo/site/games/bus-jam/index.html && cp manifest.json ~/code/eh.fo/site/games/bus-jam/
+```
+
+- Edit `bus-jam.html` here, never the copy.
+- `manifest.json` sets the app scope to `../` (all of `/games/`). Without it, a Bus Jam icon on an iPhone Home Screen opens the games list with browser bars around it.
+- If the game gains more supporting files, such as icons, copy those into the same folder too. Everything in `site/` is public, so leave out notes such as this file.
+- Copying does not publish. Neither does pushing to GitHub: `./deploy.sh websites pages` in that repository uploads `site/` without touching the AWS setup. Commit, push or deploy only when asked.
+
+## Ideas discussed but not built
+- Bays restyled as bus shelters, to match the cartoon look.
+- A full PWA: a service worker for offline play and a Bus Jam icon (the basic manifest exists).
+- A Capacitor wrapper for the iOS and Android app stores.
+- A solver to guarantee that every board can be won, bays included.
