@@ -29,13 +29,15 @@ There are three difficulties, and boards get harder as your win streak grows:
 
 Your boards and streaks are saved in your browser. To play full screen, use your phone's **Add to Home Screen** option.
 
+It also works offline. Open it once from the Home Screen icon while you are online, and after that it opens without a connection.
+
 ## Run it locally
 
 Download or clone this repo and open `bus-jam.html` in a browser. There is nothing to install or build.
 
 ## Test the boards
 
-[`test-gen.js`](test-gen.js) deals boards in every mode and checks that they are fair, that every one can be won, and that Hard is harder than Medium. It also covers Shuffle, winning and losing, the dialogs, and saved games, including damaged ones. On a Mac it runs with the built-in JavaScript engine, from this folder:
+[`test-gen.js`](test-gen.js) deals boards in every mode and checks that they are fair, that every one can be won, and that Hard is harder than Medium. It also covers Shuffle, winning and losing, the dialogs, saved games, including damaged ones, and offline play. On a Mac it runs with the built-in JavaScript engine, from this folder:
 
 ```bash
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc test-gen.js
@@ -43,7 +45,7 @@ Download or clone this repo and open `bus-jam.html` in a browser. There is nothi
 
 ## How it's made
 
-The whole game is one HTML file of plain JavaScript and CSS, with no libraries. The lot, buses and passengers are all SVG drawn in code. [CLAUDE.md](CLAUDE.md) has a map of the code and notes on how it works.
+The whole game is one HTML file of plain JavaScript and CSS, with no libraries, plus a small service worker for offline play. The lot, buses and passengers are all SVG drawn in code. [CLAUDE.md](CLAUDE.md) has a map of the code and notes on how it works.
 
 ## License
 

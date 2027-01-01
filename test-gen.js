@@ -245,5 +245,41 @@ for (const bad of ['{', 'null', '[]', '{"mode":"constructor","saves":{}}', '{"mo
   try { ok = boot(s).state().buses.length > 0 } catch (e) {}
   check(ok, 'the game starts from a save of ' + bad);
 }
+// --- offline play: runs sw.js against a stand-in cache and network
+{
+  const on = {}, kept = {}, scope = 'https://x/games/bus-jam/', slow = [];
+  const abs = k => typeof k == 'string' ? (k == './' ? scope : k.startsWith('http') ? k : scope + k) : k.url;
+  const res = (body, ok = true) => ({ body, ok, redirected: false, clone() { return this } });
+  let network = () => Promise.reject(Error('offline'));
+  const names = { 'bus-jam-0': 1, 'other-game-1': 1 };
+  const cache = { match: async k => kept[abs(k)], put: async (k, r) => { kept[abs(k)] = r }, addAll: async rs => { for (const r of rs) kept[abs(r)] = res('installed ' + abs(r)) } };
+  new Function('addEventListener', 'caches', 'skipWaiting', 'clients', 'registration', 'fetch', 'setTimeout', 'Request', readFile('sw.js'))(
+    (name, f) => { on[name] = f }, { open: async n => (names[n] = 1, cache), keys: async () => Object.keys(names), delete: async n => delete names[n] },
+    () => {}, { claim() {} }, { scope }, (...a) => network(...a), (f, ms, v) => slow.push(() => f(v)), function (f) { this.url = abs(f) });
+  const fire = name => { on[name]({ waitUntil() {} }); drainMicrotasks() };
+  const get = (url, mode = 'navigate', late) => {
+    let out, caught = false;
+    on.fetch({ request: { url, mode, method: 'GET' }, waitUntil() {}, respondWith(p) { caught = true; p.then(r => { out = r.body }, () => { out = 'error' }) } });
+    drainMicrotasks();
+    if (late) { slow.forEach(f => f()); drainMicrotasks() }
+    return caught ? out : 'not handled';
+  };
+  fire('install');
+  fire('activate');
+  check(!names['bus-jam-0'] && names['other-game-1'], 'offline: old copies are deleted, and other games are left alone');
+  const files = Object.keys(kept).map(u => u.slice(scope.length));
+  let missing = files.filter(f => f && (() => { try { readFile(f); return false } catch (e) { return true } })());
+  check(!missing.length, 'offline: every file to keep exists' + (missing.length ? ', except ' + missing : ''));
+  check(get(scope) == 'installed ' + scope && get(scope + '?a=1') == 'installed ' + scope, 'offline: the game opens with no network');
+  network = async () => res('broken', false);
+  check(get(scope) == 'installed ' + scope, 'offline: a server error falls back to the copy');
+  network = () => new Promise(() => {});
+  check(get(scope, 'navigate', true) == 'installed ' + scope, 'offline: a slow network falls back to the copy');
+  network = async () => res('new version');
+  const online = get(scope);
+  network = () => Promise.reject(Error('offline'));
+  check(online == 'new version' && get(scope) == 'new version', 'offline: a new version is used at once and kept');
+  check(get('https://x/games/') == 'not handled', 'offline: pages outside the game are left alone');
+}
 if (failed) throw new Error(`${failed} checks failed. To repeat this run, add: -- ${SEED}`); // jsc only reports failure to the shell for an uncaught error
 print('\nAll checks passed');

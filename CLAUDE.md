@@ -1,6 +1,6 @@
 # Bus Jam
 
-A casual bus-parking color-matching puzzle for phones. The whole game lives in one file, `bus-jam.html`: HTML, CSS and plain JavaScript, with no libraries and no build step. All in-game graphics are SVG generated in JavaScript; the only image files are the app icons in `assets/`.
+A casual bus-parking color-matching puzzle for phones. The whole game lives in one file, `bus-jam.html`: HTML, CSS and plain JavaScript, with no libraries and no build step. All in-game graphics are SVG generated in JavaScript; the only image files are the app icons in `assets/`. A small service worker, `sw.js`, adds offline play.
 
 ## How the game plays
 - **Lot:** buses sit on a square grid and each one faces a direction. Tapping a bus drives it out that way, with a short animation, but only if nothing blocks its path. When it is blocked, the tapped bus shakes, white dots trace its path, the blocking bus pulses red and a ✕ marks the collision cell. When the bays are full, the bays shake instead.
@@ -18,6 +18,7 @@ A casual bus-parking color-matching puzzle for phones. The whole game lives in o
   - **Keyboard:** Tab moves between buses and buttons, Enter or Space drives a bus out, and Escape cancels a dialog. Escape does nothing on the win and game over dialogs, where the player has to choose.
   - **Home button** (house icon) links to `../`, the list of games. It only shows when the page address is `/games/<name>/`. The board is already saved, so the game resumes on return.
 - **Saving:** the current mode, and every mode's streak and board, are saved in `localStorage` and restored on reload. Writes are throttled to about once a second, with a final write on page hide. A saved board is sanity-checked before it is resumed (buses, bays, queue, and that seats match passengers), so a corrupt or hand-edited one is replaced rather than crashing or stranding the game. The streak is kept if it is readable. With several tabs open, a tab only writes the modes played in it, and picks up newer saves when you return to it. If storage is blocked, the game still works but forgets on reload.
+- **Offline:** once the hosted game has been opened online, it opens without a connection. An iPhone Home Screen app has its own storage, so it must be opened from its icon once while online. The home button explains that the games list needs a connection instead of leaving the game.
 
 ## Modes (`MODES` object)
 | | Easy | Medium | Hard |
@@ -53,6 +54,13 @@ Each mode's `hard` flag (true for Medium and Hard) switches on the larger arrow 
 - **Screen edges:** the page uses `viewport-fit=cover`, so every edge needs its own `env(safe-area-inset-*)` padding: top and bottom on `#app`, left and right on `body`, all four on the dialogs. A folded iPhone Duo has its status icons down the right side. Safari keeps pages clear of them, but full-screen in-app web views do not, so test there too.
 - `ask()`, `showDlg()`, `closeDlg()`: the custom confirm and win/lose dialog, and the mode picker. They move keyboard focus into the dialog, make the rest of the page `inert`, and put focus back after. Browser alerts are blocked where the game is hosted.
 
+## Offline play (`sw.js`)
+- The page registers it only at `/games/<name>/`, so it is off when `bus-jam.html` is opened as a file.
+- It asks the network first, so a published update shows on the next open. It uses the saved copy if the network fails, returns an error or takes over 3 seconds.
+- `FILES` lists what is kept. Add any new file in `assets/` that the game needs, and raise the number in `CACHE` when `FILES` changes.
+- All games on the site share one storage area, so it only deletes caches named `bus-jam-`.
+- It has to sit beside the page, not in `assets/`, because a service worker only controls its own folder and below.
+
 ## Icons (`assets/`)
 - `icon.svg`: the browser tab icon. A simplified bus on a 16-unit grid, so it stays clear at 16px on light and dark tabs.
 - `icon-180.png` (iPhone Home Screen), `icon-192.png` and `icon-512.png` (manifest): a more detailed bus on a road. They fill the whole square, because phones round the corners themselves.
@@ -65,10 +73,10 @@ Node is not installed on this Mac, so run the board test with the built-in engin
 ```
 
 - For each mode at three streaks it deals 200 boards and checks that they follow the dealing rules, that seats match passengers, that every board can be won, and that Hard is harder than Medium.
-- It also checks Shuffle, blocked and full-bay taps, winning, losing and retrying, dialogs opened while passengers board, mode switching, reloads, two tabs, blocked storage and corrupt saves.
+- It also checks Shuffle, blocked and full-bay taps, winning, losing and retrying, dialogs opened while passengers board, mode switching, reloads, two tabs, blocked storage, corrupt saves, and `sw.js` with the network failing, slow or updated.
 - Boards are random. The first line printed is the seed; to repeat a run, add `-- SEED` to the command.
 - GitHub runs it on every push (`.github/workflows/test.yml`).
-- Run it after changing `MODES`, `gen()`, `newLevel()`, `solve()`, `tap()`, `tick()`, `doShuffle()`, the dialogs or the saving code.
+- Run it after changing `MODES`, `gen()`, `newLevel()`, `solve()`, `tap()`, `tick()`, `doShuffle()`, the dialogs, the saving code or `sw.js`.
 - It runs the game's real script, and plays each winning order from `solve()` through the real `tap()` and `tick()`.
 - It does not cover touch or layout. Check those in a browser at 320×568, 375×667 and 390×760, and sideways at 568×320 and 750×340. Check Easy with four long buses parked, and Medium with a two-digit streak, which are the tightest fits.
 
@@ -80,12 +88,11 @@ The game is live at https://eh.fo/games/bus-jam/. Edit it here only. When asked 
 ```
 
 - That is all it takes: there is no need to read, copy into or deploy from the eh.fo repo. It is safe to run while other games are being published.
-- It publishes only `bus-jam.html`, `manifest.json` and an `assets/` folder if there is one. Put any icons or sounds in `assets/`. Notes and tests stay off the site.
+- It publishes only `bus-jam.html`, `manifest.json`, `sw.js` and the `assets/` folder. Put any icons or sounds in `assets/`. Notes and tests stay off the site.
 - `manifest.json` sets the app scope to `../` (all of `/games/`), so the game opens without browser bars from the Home Screen.
 - This repo is public, so keep private details out of it.
 
 ## Ideas discussed but not built
 - Bays restyled as bus shelters, to match the cartoon look.
-- A full PWA: a service worker for offline play (the manifest and icons exist).
 - A Capacitor wrapper for the iOS and Android app stores.
 - Checking with the solver that a Shuffle leaves the board winnable.

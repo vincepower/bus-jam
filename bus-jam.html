@@ -441,7 +441,12 @@ function fit(){const app=$('app'),lot=$('lot'),v=window.visualViewport;
  else h=H-($('queue').getBoundingClientRect().bottom-app.getBoundingClientRect().top+px('paddingBottom'));
  lot.style.width=Math.max(120,Math.min(w,h))+'px'}
 // only where the game sits in a games folder, so there is a list to go back to
-$('home').hidden=!/\/games\/[^/]+\/(index\.html)?$/.test(location.pathname);
+const hosted=/\/games\/[^/]+\/(index\.html)?$/.test(location.pathname);
+$('home').hidden=!hosted;
+// offline, the list would be an error page with no way back in a Home Screen app
+$('home').onclick=ev=>{if(navigator.onLine===false){ev.preventDefault();ask('The list of games needs an internet connection. You can keep playing Bus Jam offline.','OK',null,null)}};
+// sw.js keeps a copy of the game for offline play
+if(hosted&&typeof navigator=='object'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 {const d=stored();if(d){saves=d.saves;if(Object.keys(MODES).includes(d.mode))mode=savedMode=d.mode}}
 setMode(mode);setTimeout(fit,300);
