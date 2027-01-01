@@ -22,17 +22,21 @@ html,body{height:100%;overflow:hidden}
 body{margin:0;box-sizing:border-box;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
 #app{width:100%;max-width:520px;height:100dvh;box-sizing:border-box;padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
 h1{font-size:15px;margin:0;display:flex;justify-content:space-between;align-items:center;flex:none}
-h1 button{padding:6px 10px;font-size:13px;white-space:nowrap}
-.hard .bus{padding:.35%}
+h1 button{min-height:44px;padding:6px 10px;font-size:13px;white-space:nowrap}
+h1>span:last-child{display:flex;gap:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid #f39c12;outline-offset:2px}
+.bus:focus-visible{outline:4px solid #fff;outline-offset:-2px;border-radius:10px;z-index:3}
+.hard .bus,.hard .ghost{padding:.35%}
 .hard .bus>div{border-radius:6px}
 .hard #bays{gap:5px}
 .hard .seats{gap:2px}
-.hard .seat{box-sizing:border-box;width:7px;height:7px;border-width:1.5px}
-h1>span:first-child{display:flex;align-items:center;gap:8px}
-#home{display:flex;align-items:center;background:var(--btn);color:var(--btnfg);border-radius:10px;padding:6px 8px;-webkit-touch-callout:none}
+.hard .seat{flex-basis:8px;border-width:1.5px}
+h1>span:first-child{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#home{display:flex;align-items:center;background:var(--btn);color:var(--btnfg);border-radius:10px;padding:6px 8px;min-height:44px;box-sizing:border-box;-webkit-touch-callout:none}
 #home[hidden]{display:none}
 #home svg{width:17px;height:17px;display:block}
-@media (max-width:360px){h1 button{padding:6px 7px;font-size:12px}#home{padding:6px}h1>span:first-child{gap:6px}}
+@media (max-width:380px),(max-width:640px) and (max-height:500px) and (orientation:landscape){h1 button{padding:6px 5px;font-size:12px}#home{padding:6px 5px}h1>span:first-child{gap:5px}#queue{gap:3px}#queue .p{width:19px}}
 #dlg,#mdlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))}
 #dlg[hidden],#mdlg[hidden]{display:none}
 #dlg .box,#mdlg .box{background:var(--bg);color:var(--fg);border-radius:16px;padding:20px;width:100%;max-width:300px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
@@ -51,10 +55,12 @@ h1>span:first-child{display:flex;align-items:center;gap:8px}
 #dlg .alt{background:var(--slot);color:var(--fg)}
 #lot{position:relative;touch-action:manipulation;flex:none;align-self:center;width:min(100%,calc(100dvh - 235px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));aspect-ratio:1;background:radial-gradient(circle at 30% 20%,#4a4f57,#383c43 70%);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 5px #6b7078,inset 0 0 0 7px #2a2d32,inset 0 3px 10px rgba(0,0,0,.45)}
 #lot svg.paint{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bus{position:absolute;padding:1%;touch-action:manipulation;cursor:pointer;box-sizing:border-box}
-.bus>div{position:relative;width:100%;height:100%;border-radius:12px}
-.bus .lift{filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
-.bus svg.v25{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.bus,.ghost{position:absolute;padding:1%;touch-action:manipulation;cursor:pointer;box-sizing:border-box}
+.bus>div,.ghost>div{position:relative;width:100%;height:100%;border-radius:12px}
+.lift{filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+svg.v25{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ghost{pointer-events:none;z-index:5;animation:go var(--t) ease-in forwards}
+@keyframes go{to{transform:translate(var(--dx),var(--dy))}}
 .shake{animation:sh .25s}
 @keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .trail{position:absolute;pointer-events:none;z-index:2;display:flex;align-items:center;justify-content:center}
@@ -67,38 +73,61 @@ h1>span:first-child{display:flex;align-items:center;gap:8px}
 .baysfull{animation:sh .25s 2}
 .baysfull .bay{outline:3px solid #e11;outline-offset:-3px}
 #bays{display:flex;gap:8px}
-.bay{flex:1;height:48px;background:var(--slot);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px}
-.bay .b{width:80%;height:14px;border-radius:8px}
-.seats{display:flex;gap:3px}
-.seat{width:8px;height:8px;border-radius:50%;border:2px solid rgba(128,128,128,.6)}
-#queue{display:flex;gap:4px;align-items:center;justify-content:center;height:32px;flex:none}
-.p{width:18px;height:27px;flex:none;display:flex;align-items:center;justify-content:center}
+.bay{flex:1;min-width:0;height:48px;background:var(--slot);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px}
+.bay .b{height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.bay .b svg{width:13px;height:13px}
+.seats{display:flex;justify-content:center;gap:3px;width:100%;box-sizing:border-box;padding:0 4px}
+.seat{box-sizing:border-box;flex:0 1 12px;min-width:0;aspect-ratio:1;border-radius:50%;border:2px solid rgba(128,128,128,.6)}
+#queue{display:flex;gap:4px;align-items:center;justify-content:center;height:34px;flex:none}
+.p{width:21px;height:31px;flex:none;display:flex;align-items:center;justify-content:center}
 .p svg.pp{width:100%;height:100%;overflow:visible}
-.p.f{width:34px;height:34px;border-radius:50%;padding:2px 6px 3px;box-sizing:border-box;background:var(--bg);box-shadow:0 0 0 2px var(--fg)}
+.p.f{width:42px;height:42px;border-radius:50%;padding:2px 6px 3px;box-sizing:border-box;background:var(--bg);box-shadow:0 0 0 2px var(--fg)}
 .p.e{background:transparent;box-shadow:none;border:2px dashed rgba(128,128,128,.6);box-sizing:border-box}
-#front{display:flex;justify-content:center;align-items:center;gap:12px;height:44px;flex:none;background:var(--slot);border-radius:12px;position:relative}
+#front{display:flex;justify-content:center;align-items:center;gap:12px;height:50px;flex:none;background:var(--slot);border-radius:12px;position:relative}
 #front::before{content:'▲ boarding';position:absolute;left:10px;font-size:10px;opacity:.55;letter-spacing:.03em}
 #queue .fl{flex:none;width:26px;height:30px;color:var(--fg);opacity:.6;animation:nudge 1.2s ease-in-out infinite}
 @keyframes nudge{50%{transform:translate(-2px,-2px)}}
 #queue .ch{flex:none;font-size:13px;opacity:.4;margin:0 -1px;font-weight:700}
 button{background:var(--btn);color:var(--btnfg);border:0;border-radius:10px;padding:10px 14px;font-size:14px}
+/* phone on its side: the lot takes the full height, everything else stacks beside it */
+@media (orientation:landscape) and (max-height:500px){
+ #app{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;gap:6px 12px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+ #lot{grid-area:1/1/7/2}
+ h1{grid-area:2/2}#bays{grid-area:3/2}#front{grid-area:4/2}#queue{grid-area:5/2}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important}
+ .ghost{display:none}
+ .blocker>div{box-shadow:0 0 0 4px #fff,0 0 0 7px #e11}
+ button.shake{outline:3px solid #e11}
+}
 </style></head><body><div id="app">
-<h1><span><a id="home" href="../" aria-label="All games" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></svg></a><span>🔥 <span id="lv">0</span></span></span><span><button id="md" aria-haspopup="dialog">Easy ▾</button> <button id="sh">🔀</button> <button id="rs">Reset</button> <button id="ng">New game</button></span></h1>
-<div id="lot"></div>
-<div id="bays"></div>
-<div id="front"></div>
-<div id="queue"></div>
-<div id="mdlg" class="dlgx" hidden><div class="box"><h2>Difficulty</h2><p>Each mode keeps its own board and win streak.</p><div class="col"><button data-m="e">Easy <small>6×6 · 4 bays</small></button><button data-m="m">Medium <small>9×9 · 5 bays</small></button><button data-m="h">Hard <small>12×12 · 5 bays</small></button><button id="mcan" class="alt">Cancel</button></div></div></div>
-<div id="dlg" hidden><div class="box"><h2 id="dt"></h2><p id="dq"></p><div class="row"><button id="dn" class="alt">Cancel</button><button id="dy">Yes</button></div></div></div>
+<h1><span><a id="home" href="../" aria-label="All games" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></svg></a><span><span class="sr">Win streak</span><span aria-hidden="true">🔥</span> <span id="lv">0</span></span></span><span><button id="md" aria-haspopup="dialog">Easy ▾</button> <button id="sh" aria-label="Shuffle bus colors, once per board" title="Shuffle bus colors">🔀</button> <button id="rs">Reset</button> <button id="ng">New game</button></span></h1>
+<div id="lot" role="group" aria-label="Parking lot"></div>
+<div id="bays" role="img"></div>
+<div id="front" role="img"></div>
+<div id="queue" role="img"></div>
+<div id="say" class="sr" aria-live="polite"></div>
+<div id="mdlg" class="dlgx" role="dialog" aria-modal="true" aria-labelledby="mt" hidden><div class="box"><h2 id="mt">Difficulty</h2><p>Each mode keeps its own board and win streak.</p><div class="col"><button data-m="e">Easy <small>6×6 · 4 bays</small></button><button data-m="m">Medium <small>9×9 · 5 bays</small></button><button data-m="h">Hard <small>12×12 · 5 bays</small></button><button id="mcan" class="alt">Cancel</button></div></div></div>
+<div id="dlg" class="dlgx" role="dialog" aria-modal="true" aria-labelledby="dt dq" hidden><div class="box"><h2 id="dt"></h2><p id="dq"></p><div class="row"><button id="dn" class="alt">Cancel</button><button id="dy">Yes</button></div></div></div>
 </div>
 <script>
 let N=6,NC=4,BAYS=4,hard=false,mode='e';
 const MODES={e:{name:'Easy',N:6,NC:4,BAYS:4,F:3,hard:false,tries:600,count:l=>Math.min(8+l,11)},
  m:{name:'Medium',N:9,NC:5,BAYS:5,F:3,hard:true,tries:2000,count:l=>Math.min(13+l,20)},
  h:{name:'Hard',N:12,NC:5,BAYS:5,F:3,hard:true,tries:4000,count:l=>Math.min(18+(l+1)*2,30)}};
-const COL=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6'],AR=['▲','►','▼','◄'];
+const COL=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6'],CNAME=['red','blue','green','orange','purple'];
 const FRONT=()=>MODES[mode].F;
 function shade(h,f){const n=parseInt(h.slice(1),16);return`rgb(${(n>>16)*f|0},${(n>>8&255)*f|0},${(n&255)*f|0})`}
+// each color also has its own symbol, so the game never depends on telling colors apart
+function mark(c,x,y,r,edge=0){
+ const pt=a=>a.map(([u,v])=>(x+u*r).toFixed(1)+' '+(y+v*r).toFixed(1)).join(' L');
+ const star=[...Array(10)].map((_,i)=>{const a=i*Math.PI/5,q=i%2?.5:1.12;return[Math.sin(a)*q,-Math.cos(a)*q]});
+ const s=.36,shape=[null,[[-.82,-.82],[.82,-.82],[.82,.82],[-.82,.82]],
+  [[-s,-1],[s,-1],[s,-s],[1,-s],[1,s],[s,s],[s,1],[-s,1],[-s,s],[-1,s],[-1,-s],[-s,-s]],
+  [[0,-1.12],[.95,0],[0,1.12],[-.95,0]],star][c];
+ const at=`fill="#fff"`+(edge?` stroke="#1b1f24" stroke-width="${edge}" stroke-linejoin="round" paint-order="stroke"`:'');
+ return shape?`<path d="M${pt(shape)}Z" ${at}/>`:`<circle cx="${x}" cy="${y}" r="${r*.95}" ${at}/>`}
 function car(b){
  // cartoon "bubble" car: side profile when driving left/right, front or back view when driving down/up
  const d=b.d,c=COL[b.c],dk=shade(c,.72),O='#1b1f24',gl='#2c4a6b',bump='#c9ccd1';
@@ -119,6 +148,7 @@ function car(b){
    +`<rect x="3" y="66" width="94" height="8" rx="3" fill="${bump}" stroke="${O}" stroke-width="2.5"/>`
    +wheel(27,78,13)+wheel(73,78,13);
   g+=d==3?`<g transform="translate(100 0) scale(-1 1)">${s}</g>`:s;
+  g+=mark(b.c,d==1?18:82,19,15,7);
   return arrowSvg(g,hard?{x0:20,y0:34,x1:80,y1:74}:{x0:24,y0:38,x1:76,y1:72},d,100,100);
  }
  const front=d==2;
@@ -131,6 +161,7 @@ function car(b){
   +(front?`<rect x="12" y="52" width="17" height="11" rx="3" fill="#ffd36b" stroke="${O}" stroke-width="2.5"/><rect x="71" y="52" width="17" height="11" rx="3" fill="#ffd36b" stroke="${O}" stroke-width="2.5"/><rect x="36" y="54" width="28" height="8" rx="2" fill="${gl}" stroke="${O}" stroke-width="2"/>`
          :`<rect x="13" y="54" width="13" height="8" rx="4" fill="#e74c3c" stroke="${O}" stroke-width="2"/><rect x="74" y="54" width="13" height="8" rx="4" fill="#e74c3c" stroke="${O}" stroke-width="2"/><rect x="41" y="68" width="18" height="7" rx="2" fill="#f4efe4" stroke="${O}" stroke-width="1.5"/>`)
   +`<rect x="5" y="74" width="90" height="8" rx="3" fill="${bump}" stroke="${O}" stroke-width="2.5"/>`;
+ g+=mark(b.c,82,front?78:20,14,7);
  return arrowSvg(g,hard?{x0:22,y0:22,x1:78,y1:86}:{x0:22,y0:24,x1:78,y1:84},d,100,100)}
 function arrowSvg(g,ab,d,W,H){
  const O='#1b1f24',along=(d%2)?ab.x1-ab.x0:ab.y1-ab.y0, across=(d%2)?ab.y1-ab.y0:ab.x1-ab.x0;
@@ -182,6 +213,8 @@ function vehDraw(b){
  let ab;
  if(hor(b)){const al=Math.min(ix1-ix0,cap);ab={x0:mx-al/2,y0:iy0,x1:mx+al/2,y1:iy1}}
  else{const al=Math.min(iy1-iy0,cap);ab={x0:ix0,y0:my-al/2,x1:ix1,y1:my+al/2}}
+ // color symbol on the roof, behind the arrow
+ g+=hor(b)?mark(b.c,d==1?32:W-32,my,16,6):mark(b.c,mx,d==2?31:rb-25,15,6);
  return arrowSvg(g,ab,d,W,H)}
 const vehCache={};
 function veh(b){const k=(hard?'h':'')+b.len+b.d+b.c;return vehCache[k]||(vehCache[k]=vehDraw(b))}
@@ -190,24 +223,39 @@ const ppl=x=>{const c=COL[x%10],O='#1b1f24',dk=shade(c,.62),dress=x>=10;
  +`<rect x="12" y="${dress?42:36}" width="7" height="${dress?14:19}" rx="3.5" fill="${dress?'#ffd9b8':dk}" stroke="${O}" stroke-width="2.5"/><rect x="21" y="${dress?42:36}" width="7" height="${dress?14:19}" rx="3.5" fill="${dress?'#ffd9b8':dk}" stroke="${O}" stroke-width="2.5"/>`
  +(dress?`<path d="M13 23 Q20 19 27 23 L33 46 Q20 50 7 46Z" fill="${c}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`
         :`<rect x="9" y="21" width="22" height="22" rx="9" fill="${c}" stroke="${O}" stroke-width="2.5"/>`)
- +`<rect x="${dress?15:13}" y="25" width="4" height="9" rx="2" fill="rgba(255,255,255,.5)"/>`
+ +mark(x%10,20,dress?36:32,7.5)
  +`<circle cx="20" cy="12" r="9" fill="#ffd9b8" stroke="${O}" stroke-width="2.5"/>`
  +`<path d="M11.5 11 Q12 3 20 3 Q28 3 28.5 11 Q24 7 20 8 Q15 8 11.5 11Z" fill="#5a3a26" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`
  +(dress?`<path d="M11 10 Q9 18 12 21 M29 10 Q31 18 28 21" fill="none" stroke="#5a3a26" stroke-width="3" stroke-linecap="round"/>`:'')
  +`</svg>`};
-let level=0,buses,bays,queue,busy,start,used=false,timer=0,lotKey='';
+let level=0,buses,bays,queue,busy,start,used=false,timer=0,lotKey='',lotMode='',paused=false;
 // each mode's streak and board in progress, kept across mode switches and page reloads
-const STORE='bus-jam-v1';let saves={},lastSave=0,saveTimer=0;
+const STORE='bus-jam-v1';let saves={},lastSave=0,saveTimer=0,savedMode='';
+const dirty=new Set(); // modes played here since the last write, so another tab's progress in the rest is kept
+function stored(){try{const d=JSON.parse(localStorage.getItem(STORE));
+  return d&&d.saves&&typeof d.saves=='object'?d:null}catch(e){return null}} // storage can be blocked where the game is hosted
 function save(){ // snapshot on every render, but write to storage at most once a second
- saves[mode]={level,start,buses:[...buses],bays:[...bays],queue:[...queue],used};
- const wait=1000-(Date.now()-lastSave);
+ const now=JSON.stringify({level,start,buses,bays,queue,used});
+ if(now!=JSON.stringify(saves[mode])){saves[mode]=JSON.parse(now);dirty.add(mode)}
+ if(!dirty.size&&savedMode==mode)return;
+ const wait=Math.min(1000,1000-(Date.now()-lastSave));
  if(wait<=0)flush();else if(!saveTimer)saveTimer=setTimeout(flush,wait)}
-function flush(){saveTimer=0;lastSave=Date.now();
- try{localStorage.setItem(STORE,JSON.stringify({mode,saves}))}catch(e){}} // storage can be blocked where the game is hosted
-addEventListener('pagehide',flush);
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden)flush()});
-function next(ms){busy=true;clearTimeout(timer);timer=setTimeout(tick,ms)}
+function flush(){clearTimeout(saveTimer);saveTimer=0;
+ const d=stored(),out={...saves};
+ if(d)for(const m in MODES)if(!dirty.has(m)&&d.saves[m]){out[m]=d.saves[m];if(m!=mode)saves[m]=d.saves[m]}
+ if(!dirty.size&&savedMode==mode)return;
+ lastSave=Date.now();
+ try{localStorage.setItem(STORE,JSON.stringify({mode,saves:out}));dirty.clear();savedMode=mode}catch(e){}}
+// on returning to this tab, pick up the board if another tab has played it further
+function adopt(){const d=stored();
+ if(dirty.size||!d||!d.saves[mode]||JSON.stringify(d.saves[mode])==JSON.stringify(saves[mode]))return;
+ saves=d.saves;hideDlg();setMode(mode)}
+addEventListener('pagehide',flush);addEventListener('pageshow',adopt);addEventListener('focus',adopt);
+document.addEventListener?.('visibilitychange',()=>document.hidden?flush():adopt());
+function next(ms){busy=true;paused=false;clearTimeout(timer);timer=setTimeout(tick,ms)}
 const $=id=>document.getElementById(id);
+const say=s=>{$('say').textContent=s}; // for screen readers
+const vname=b=>CNAME[b.c]+(b.len==1?' car':b.len==2?' short bus':' long bus');
 const hor=b=>b.d%2==1;
 const cells=b=>[...Array(b.len)].map((_,i)=>hor(b)?[b.x+i,b.y]:[b.x,b.y+i]);
 function path(b){const r=[];
@@ -231,32 +279,72 @@ function gen(nb){let best=[];
   if(bs.length==nb)break}
  return best} // capped restarts: deal the fullest board tried rather than hang
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// --- finding a winning order. settle() is a fast copy of the boarding rules in tick(): change both together
+function settle(q,bays){
+ for(;;){
+  const full=bays.findIndex(s=>s&&s.n==s.k);
+  if(full>=0){bays[full]=null;continue}
+  const left=q.filter((x,i)=>{const s=i<FRONT()&&bays.find(s=>s&&s.c==x%10&&s.n<s.k);if(s)s.n++;return!s});
+  if(left.length==q.length)return q;
+  q=left}}
+function blockers(bs){const at=bs.map(b=>new Set(cells(b).map(key)));
+ return bs.map((b,i)=>{const p=path(b).map(key);return[...at.keys()].filter(j=>j!=i&&p.some(k=>at[j].has(k)))})}
+const begin=st=>({gone:st.bs.map(()=>0),bays:Array(BAYS).fill(null),queue:st.q,order:[]});
+const exits=(bl,s)=>[...bl.keys()].filter(i=>!s.gone[i]&&bl[i].every(j=>s.gone[j]));
+function drive(st,s,i){const gone=[...s.gone],bays=s.bays.map(b=>b&&{...b});
+ gone[i]=1;bays[bays.indexOf(null)]={c:st.bs[i].c,n:0,k:st.bs[i].len*2};
+ return{gone,bays,queue:settle(s.queue,bays),order:[...s.order,i]}}
+function solve(st,limit=5000){ // best-first search: the order to tap the buses in, or null if none was found
+ const bl=blockers(st.bs),seen=new Set(),todo=[begin(st)],score=s=>s.queue.length-2*s.bays.filter(b=>!b).length;
+ while(todo.length&&seen.size<limit){const s=todo.pop();
+  if(!s.queue.length)return s.order;
+  if(!s.bays.includes(null))continue;
+  const id=s.gone.join('')+s.bays.map(b=>b?`${b.c}.${b.n}.${b.k}`:'-').sort();
+  if(seen.has(id))continue;
+  seen.add(id);
+  todo.push(...exits(bl,s).map(i=>drive(st,s,i)).sort((a,b)=>score(b)-score(a)))}
+ return null}
 function newLevel(){
- const bs=gen(MODES[mode].count(level));
- const q=[];bs.forEach(b=>{for(let i=0;i<b.len*2;i++)q.push(b.c+(Math.random()<.5?10:0))});
- start={bs:JSON.parse(JSON.stringify(bs)),q:shuffle(q)};load()}
-function load(){buses=JSON.parse(JSON.stringify(start.bs));queue=[...start.q];bays=Array(BAYS).fill(null);clearTimeout(timer);busy=false;used=false;render()}
+ for(let t=0;t<20;t++){ // about 1 crowded Easy board in 750 cannot be won: deal again
+  const bs=gen(MODES[mode].count(level)),q=[];
+  bs.forEach(b=>{for(let i=0;i<b.len*2;i++)q.push(b.c+(Math.random()<.5?10:0))});
+  start={bs,q:shuffle(q)};if(solve(start))break}
+ load()}
+function load(){buses=JSON.parse(JSON.stringify(start.bs));queue=[...start.q];bays=Array(BAYS).fill(null);clearTimeout(timer);busy=paused=used=false;$('lot').querySelectorAll('.ghost').forEach(e=>e.remove());render()}
+function busEl(b,cls){const e=document.createElement('div'),w=hor(b)?b.len:1,h=hor(b)?1:b.len,s=100/N;
+ e.className=cls;e.style.cssText=`left:${b.x*s}%;top:${b.y*s}%;width:${w*s}%;height:${h*s}%`;
+ e.innerHTML=`<div class="lift">${veh(b)}</div>`;return e}
 function render(){
  save();
  $('lv').textContent=level;$('sh').disabled=used;$('sh').style.opacity=used?.4:1;
  // the lot only needs rebuilding when the buses change; boarding ticks just move passengers
  const lot=$('lot'),lk=mode+'|'+buses.map(b=>b.x+','+b.y+','+b.len+','+b.d+','+b.c).join(';');
- if(lk!=lotKey){lotKey=lk;lot.innerHTML=paint();
-  buses.forEach(b=>{const e=document.createElement('div');e.className='bus';
-   const w=hor(b)?b.len:1,h=hor(b)?1:b.len,s=100/N;
-   e.style.cssText=`left:${b.x*s}%;top:${b.y*s}%;width:${w*s}%;height:${h*s}%`;
-   e.innerHTML=`<div class="lift">${veh(b)}</div>`;
-   lot.appendChild(e)})}
- $('bays').innerHTML=bays.map(s=>s?`<div class="bay"><div class="b" style="background:${COL[s.c]};width:${s.k*13}%"></div><div class="seats">${[...Array(s.k)].map((_,i)=>`<div class="seat" style="${i<s.n?`background:${COL[s.c]};border-color:${COL[s.c]}`:''}"></div>`).join('')}</div></div>`:'<div class="bay" style="opacity:.5">empty</div>').join('');
+ if(lk!=lotKey){lotKey=lk;
+  const at=[...lot.querySelectorAll('.bus')].indexOf(document.activeElement);
+  if(lotMode!=mode){lotMode=mode;lot.innerHTML=paint()}
+  else lot.querySelectorAll('.bus,.trail,.xmark').forEach(e=>e.remove()); // a bus still driving out keeps going
+  const els=buses.map(b=>{const e=busEl(b,'bus');e.tabIndex=0;e.setAttribute('role','button');
+   e.setAttribute('aria-label',`${vname(b)} facing ${['up','right','down','left'][b.d]}, row ${b.y+1}, column ${b.x+1}`);
+   lot.appendChild(e);return e});
+  if(at>=0&&els.length)els[Math.min(at,els.length-1)].focus()}
+ $('bays').innerHTML=bays.map(s=>s?`<div class="bay"><div class="b" style="background:${COL[s.c]};width:${s.k*13}%"><svg viewBox="0 0 24 24" aria-hidden="true">${mark(s.c,12,12,9)}</svg></div><div class="seats">${[...Array(s.k)].map((_,i)=>`<div class="seat" style="${i<s.n?`background:${COL[s.c]};border-color:${COL[s.c]}`:''}"></div>`).join('')}</div></div>`:'<div class="bay" style="opacity:.5">empty</div>').join('');
  const F=FRONT(),rest=queue.slice(F),SHOW=hard?7:8;
  $('front').innerHTML=[...Array(F)].map((_,i)=>i<queue.length?`<div class="p f">${ppl(queue[i])}</div>`:'<div class="p f e"></div>').join('');
  $('queue').innerHTML=(rest.length?'<svg class="fl" viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 24H11a5 5 0 0 1-5-5V5"/><path d="M1 10l5-5 5 5"/></svg>':'')+rest.slice(0,SHOW).map((c,i)=>(i?'<span class="ch">‹</span>':'')+`<div class="p" style="opacity:${1-i*.06}">${ppl(c)}</div>`).join('')+(rest.length>SHOW?`<span>+${rest.length-SHOW}</span>`:'');
+ const names=a=>a.map(x=>CNAME[x%10]).join(', ')||'nobody';
+ $('bays').setAttribute('aria-label','Waiting bays. '+bays.map((s,i)=>`Bay ${i+1}: `+(s?`${CNAME[s.c]}, ${s.n} of ${s.k} seats taken`:'empty')).join('. '));
+ $('front').setAttribute('aria-label','Boarding row: '+names(queue.slice(0,F)));
+ $('queue').setAttribute('aria-label','Next in line: '+names(rest.slice(0,SHOW))+(rest.length>SHOW?`, and ${rest.length-SHOW} more`:''));
 }
 // small cells still get a 44px target: a tap just outside a vehicle picks the nearest one
 $('lot').onpointerdown=ev=>{if(ev.button||ev.isPrimary===false)return;ev.preventDefault();
  const els=[...$('lot').querySelectorAll('.bus')],slop=Math.max(0,(44-$('lot').clientWidth/N)/2);let best=-1,bd=Infinity;
  els.forEach((e,i)=>{const r=e.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-ev.clientX,0,ev.clientX-r.right),Math.max(r.top-ev.clientY,0,ev.clientY-r.bottom));if(d<bd){bd=d;best=i}});
  if(best>=0&&bd<=slop)tap(best,els[best])};
+// keyboard, and screen readers that send a click with no pointer
+function press(ev){const e=ev.target.closest('.bus');if(!e)return;ev.preventDefault();tap([...$('lot').querySelectorAll('.bus')].indexOf(e),e)}
+$('lot').onkeydown=ev=>{if((ev.key=='Enter'||ev.key==' ')&&!ev.repeat)press(ev)};
+$('lot').onclick=ev=>{if(!ev.detail)press(ev)};
 function flash(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),900)}
 function tap(i,e){
  const b=buses[i];if(!b)return;
@@ -268,51 +356,71 @@ function tap(i,e){
    pth.slice(0,hit).forEach(c=>{const d=document.createElement('div');d.className='trail';d.style.cssText=`left:${c[0]*s}%;top:${c[1]*s}%;width:${s}%;height:${s}%`;lot.appendChild(d);setTimeout(()=>d.remove(),900)});
    const bk=pth[hit],j=buses.findIndex((q,k)=>k!=i&&cells(q).some(c=>key(c)==key(bk)));
    const el=lot.querySelectorAll('.bus')[j];if(el)flash(el,'blocker');
+   say(`Blocked by the ${vname(buses[j])}`);
    const x=document.createElement('div');x.className='xmark';x.textContent='✕';x.style.cssText=`left:${bk[0]*s}%;top:${bk[1]*s}%;width:${s}%;height:${s}%`;lot.appendChild(x);setTimeout(()=>x.remove(),900)}
-  else{flash($('bays'),'baysfull')}
+  else{flash($('bays'),'baysfull');say('All bays are full')}
   return}
- buses.splice(i,1);bays[slot]={c:b.c,n:0,k:b.len*2};render();if(!busy)next(300)}
+ buses.splice(i,1);bays[slot]={c:b.c,n:0,k:b.len*2};render();
+ const far=pth.length+b.len,out=busEl(b,'ghost'),[dx,dy]=[[0,-1],[1,0],[0,1],[-1,0]][b.d],ms=150+far*35;
+ out.style.cssText+=`;--dx:${dx*far/b.len*100}%;--dy:${dy*far/b.len*100}%;--t:${ms}ms`;
+ $('lot').appendChild(out);setTimeout(()=>out.remove(),ms);
+ say(`The ${vname(b)} is in bay ${slot+1}`);
+ if(!busy)next(300)}
 function tick(){
+ if(shown){paused=true;return} // never change the board, or the dialog, under an open dialog; closing it resumes
  let j=bays.findIndex(s=>s&&s.n>=s.k);
  if(j>=0){bays[j]=null;render();return next(250)}
  if(queue.length){const out=new Set();
   for(let i=0;i<Math.min(FRONT(),queue.length);i++){const s=bays.find(s=>s&&s.c==queue[i]%10&&s.n<s.k);if(s){s.n++;out.add(i)}}
   if(out.size){queue=queue.filter((_,i)=>!out.has(i));render();return next(250)}}
  busy=false;
- if(!queue.length){level++;render();ask('Win streak: '+level+(level>2?' 🔥':''),'Start new game',newLevel,null,'🎉 You win!')}
- else if(bays.every(s=>s))ask('Bays are full and nobody in the front row can board.'+(level?' Retry this board to keep your streak of '+level+', or start a new game from 0.':''),'New game',()=>{level=0;newLevel()},'Retry board','🚫 Game over',load)
+ if(queue.length)say(`${queue.length} passengers left. Boarding row: ${queue.slice(0,FRONT()).map(x=>CNAME[x%10]).join(', ')}`);
+ if(!queue.length){level++;render();ask('Win streak: '+level+(level>2?' 🔥':''),'Next board',newLevel,null,'🎉 You win!')}
+ else if(bays.every(s=>s))ask('Bays are full and nobody in the front row can board.'+(level?' Retry this board to keep your streak of '+level+', or start a new game from 0.':''),'Retry board',load,'New game','🚫 Game over',()=>{level=0;newLevel()})
 }
-let pending=null;
-let pendingNo=null;
+let shown='',pending=null,pendingNo=null,back=null;
+const behind=on=>document.querySelectorAll('#app>:not(.dlgx)').forEach(e=>e.inert=on);
+function showDlg(id,focus){if(!shown)back=document.activeElement;else $(shown).hidden=true;
+ shown=id;$(id).hidden=false;behind(true);focus.focus()}
+function hideDlg(){if(!shown)return;$(shown).hidden=true;shown='';behind(false);back?.focus?.();back=null}
+function closeDlg(f){hideDlg();pending=pendingNo=null;if(f)f();if(paused)next(250)} // carry on boarding if the dialog held it up
 function ask(q,yes,fn,no='Cancel',title='',noFn=null){$('dt').textContent=title;$('dq').textContent=q;$('dy').textContent=yes;
- $('dn').textContent=no||'';$('dn').style.display=no?'':'none';pending=fn;pendingNo=noFn;$('dlg').hidden=false}
-$('dn').onclick=()=>{$('dlg').hidden=true;const f=pendingNo;pending=null;pendingNo=null;if(f)f()};
-$('dy').onclick=()=>{$('dlg').hidden=true;const f=pending;pending=null;pendingNo=null;if(f)f()};
+ $('dn').textContent=no||'';$('dn').style.display=no?'':'none';pending=fn;pendingNo=noFn;showDlg('dlg',$('dy'))}
+$('dn').onclick=()=>closeDlg(pendingNo);
+$('dy').onclick=()=>closeDlg(pending);
+// Escape cancels, but does not choose for the player when a game has ended
+document.addEventListener?.('keydown',ev=>{if(ev.key=='Escape'&&(shown=='mdlg'||shown=='dlg'&&$('dn').textContent=='Cancel'))closeDlg()});
 $('rs').onclick=()=>ask('Put every bus back and try this board again? Your win streak stays.','Reset',load);
 $('ng').onclick=()=>ask(level?'Start a fresh board? Your win streak of '+level+' will reset to 0.':'Start a fresh board?','New game',()=>{level=0;newLevel()});
 const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const okPax=x=>int(x,0,NC+9)&&x%10<NC;
-// sanity-check a saved board before resuming it, so a corrupt or hand-edited save cannot crash the game
+const okBuses=a=>Array.isArray(a)&&a.every(b=>b&&int(b.x,0,N-1)&&int(b.y,0,N-1)&&int(b.len,1,3)&&int(b.d,0,3)&&int(b.c,0,NC-1)
+  &&(hor(b)?b.x:b.y)+b.len<=N)&&new Set(a.flatMap(cells).map(key)).size==a.reduce((n,b)=>n+b.len,0);
+// every color must have exactly as many free seats as passengers, or the board could never be finished
+function balanced(bs,bays,q){const n=Array(NC).fill(0);
+ bs.forEach(b=>n[b.c]+=b.len*2);bays.forEach(b=>{if(b)n[b.c]+=b.k-b.n});q.forEach(x=>n[x%10]--);return n.every(v=>!v)}
+// sanity-check a saved board before resuming it, so a corrupt or hand-edited save cannot crash or strand the game
 function resumeOk(s){
- if(!s||!Array.isArray(s.queue)||!s.queue.every(okPax))return false;
+ if(!s||!Array.isArray(s.queue)||!s.queue.every(okPax)||!okBuses(s.buses))return false;
  if(!Array.isArray(s.bays)||s.bays.length!=BAYS)return false;
  if(!s.bays.every(b=>b===null||(b&&int(b.c,0,NC-1)&&int(b.n,0,6)&&int(b.k,2,6)&&b.k%2==0&&b.n<=b.k)))return false;
  const st=s.start;
- if(!st||!Array.isArray(st.bs)||!st.bs.length||!st.bs.every(b=>b&&int(b.x,0,N-1)&&int(b.y,0,N-1)&&int(b.len,1,3)&&int(b.d,0,3)&&int(b.c,0,NC-1)))return false;
- return Array.isArray(st.q)&&st.q.every(okPax)&&(s.used===true||s.used===false)
-  &&Number.isInteger(s.level)&&s.level>=0}
+ if(!st||!okBuses(st.bs)||!st.bs.length||!Array.isArray(st.q)||!st.q.every(okPax))return false;
+ return balanced(s.buses,s.bays,s.queue)&&balanced(st.bs,[],st.q)&&typeof s.used=='boolean'&&int(s.level,0,Infinity)}
 function setMode(m){
  mode=m;const M=MODES[m],s=saves[m];
  N=M.N;NC=M.NC;BAYS=M.BAYS;hard=M.hard;
  $('app').classList.toggle('hard',hard);$('md').textContent=M.name+' ▾';$('md').setAttribute('aria-label','Difficulty: '+M.name+'. Change');
- // resume the saved board; a finished one, or one that fails the checks, is replaced
- try{if(s&&resumeOk(s)&&s.queue.length){level=s.level;({start,buses,bays,queue,used}=s);render();next(300)}
-  else{level=s&&Number.isInteger(s.level)&&s.level>=0?s.level:0;newLevel()}}
- catch(e){level=0;newLevel()}
+ // resume the saved board; a finished one, or one that fails the checks, is replaced but keeps its streak
+ level=s&&int(s.level,0,Infinity)?s.level:0;
+ if(resumeOk(s)&&s.queue.length){({start,buses,bays,queue,used}=JSON.parse(JSON.stringify(s)));render();next(300)}
+ else newLevel();
  fit()}
-$('md').onclick=()=>{[...document.querySelectorAll('#mdlg [data-m]')].forEach(b=>b.classList.toggle('cur',b.dataset.m==mode));$('mdlg').hidden=false};
-document.querySelectorAll('#mdlg [data-m]').forEach(b=>b.onclick=()=>{$('mdlg').hidden=true;if(b.dataset.m!=mode)setMode(b.dataset.m)});
-$('mcan').onclick=()=>$('mdlg').hidden=true;
+const modeBtns=[...document.querySelectorAll('#mdlg [data-m]')];
+$('md').onclick=()=>{modeBtns.forEach(b=>{const on=b.dataset.m==mode;b.classList.toggle('cur',on);b.setAttribute('aria-pressed',on)});
+ showDlg('mdlg',modeBtns.find(b=>b.dataset.m==mode)||$('mcan'))};
+modeBtns.forEach(b=>b.onclick=()=>closeDlg(()=>{if(b.dataset.m!=mode){flush();setMode(b.dataset.m)}}));
+$('mcan').onclick=()=>closeDlg();
 function doShuffle(){ // swap colors only among buses of the same length, keeping seats matched to passengers
  if(used||!buses||buses.length<2)return false;
  const nc=buses.map(b=>b.c),same=()=>nc.every((c,i)=>c==buses[i].c);
@@ -324,14 +432,17 @@ function doShuffle(){ // swap colors only among buses of the same length, keepin
   ix.forEach((i,k)=>nc[i]=buses[ix[(k+1)%ix.length]].c)});
  if(same())return false; // every length group is a single color: nothing can be swapped
  buses.forEach((b,i)=>b.c=nc[i]);used=true;return true}
-$('sh').onclick=()=>{if(doShuffle())render();else flash($('sh'),'shake')};
-function fit(){const app=$('app'),lot=$('lot'),H=(window.visualViewport?visualViewport.height:innerHeight);
+$('sh').onclick=()=>{if(doShuffle()){render();say('Bus colors shuffled')}else{flash($('sh'),'shake');say('No colors can be swapped')}};
+function fit(){const app=$('app'),lot=$('lot'),v=window.visualViewport;
+ const H=Math.round(v?v.height*v.scale:innerHeight); // times scale, so pinching to zoom does not shrink the lot
  app.style.height=H+'px';lot.style.width='0px';
- const cs=getComputedStyle(app),free=H-($('queue').getBoundingClientRect().bottom-app.getBoundingClientRect().top+parseFloat(cs.paddingBottom)),wmax=app.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
- lot.style.width=Math.max(120,Math.min(wmax,free))+'px'}
+ const cs=getComputedStyle(app),px=k=>parseFloat(cs[k]);let w=app.clientWidth-px('paddingLeft')-px('paddingRight'),h;
+ if(window.matchMedia?.('(orientation:landscape) and (max-height:500px)').matches){h=H-px('paddingTop')-px('paddingBottom');w-=innerWidth>640?352:312} // leave room beside the lot for the header
+ else h=H-($('queue').getBoundingClientRect().bottom-app.getBoundingClientRect().top+px('paddingBottom'));
+ lot.style.width=Math.max(120,Math.min(w,h))+'px'}
 // only where the game sits in a games folder, so there is a list to go back to
 $('home').hidden=!/\/games\/[^/]+\/(index\.html)?$/.test(location.pathname);
 addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);
-try{const d=JSON.parse(localStorage.getItem(STORE));if(d&&MODES[d.mode]&&d.saves&&typeof d.saves=='object'){saves=d.saves;mode=d.mode}}catch(e){}
+{const d=stored();if(d){saves=d.saves;if(Object.keys(MODES).includes(d.mode))mode=savedMode=d.mode}}
 setMode(mode);setTimeout(fit,300);
 </script></body></html>

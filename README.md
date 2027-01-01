@@ -9,11 +9,15 @@ A casual bus-parking puzzle for phones. Get the buses out of a crowded lot and m
 ## How to play
 
 - Tap a bus to drive it out in the direction of its arrow. It only moves if nothing is in its way.
-- Buses that get out park in a waiting bay, and passengers in the front row board the bus that matches their color.
+- Buses that get out park in a waiting bay, and passengers in the front row board the bus that matches their color. Each color also has its own symbol, so you can match by shape instead.
 - A full bus leaves and frees up its bay. Cars hold 2 passengers, short buses 4 and long buses 6.
-- You win when everyone has boarded. You lose if every bay is taken and nobody in the front row can board.
+- You win when everyone has boarded, and every board dealt can be won. You lose if every bay is taken and nobody in the front row can board.
 
-Stuck? **🔀** shuffles the bus colors once per round, and **Reset** puts the same board back.
+Stuck? **🔀** shuffles the bus colors once per round, and **Reset** puts the same board back. A shuffle can help, but it can also make a board impossible to win.
+
+Each win adds to your streak. Losing does not end it: **Retry board** and **Reset** both keep it, and only **New game** sets it back to 0.
+
+On a keyboard, use Tab to pick a bus and Enter to drive it out.
 
 There are three difficulties, and boards get harder as your win streak grows:
 
@@ -31,7 +35,7 @@ Download or clone this repo and open `bus-jam.html` in a browser. There is nothi
 
 ## Test the boards
 
-[`test-gen.js`](test-gen.js) deals boards in every mode and checks that they are fair, that nearly all can be won, that Hard is harder than Medium, that Shuffle keeps seats matched to passengers, and that a reload resumes the saved board. On a Mac it runs with the built-in JavaScript engine, from this folder:
+[`test-gen.js`](test-gen.js) deals boards in every mode and checks that they are fair, that every one can be won, and that Hard is harder than Medium. It also covers Shuffle, winning and losing, the dialogs, and saved games, including damaged ones. On a Mac it runs with the built-in JavaScript engine, from this folder:
 
 ```bash
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc test-gen.js

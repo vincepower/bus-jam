@@ -1,100 +1,83 @@
-// Checks the boards the game deals. How to run it: see "Testing" in CLAUDE.md.
+// Checks the boards the game deals, and how it behaves around them. How to run it: see "Testing" in CLAUDE.md.
 // The game's own script runs here against a stand-in page, with timers that only fire when drained.
-const BOARDS = 200, PLAYS = 20, STREAKS = [0, 3, 7], SEARCH_LIMIT = 20000;
-const MIN_WINNABLE = 0.98; // about 1 Easy board in 1,200 cannot be won without Shuffle, so allow a few
+const BOARDS = 200, PLAYS = 20, STREAKS = [0, 3, 7];
+
+// every random choice comes from one seed, so a failing run can be repeated: jsc test-gen.js -- SEED
+const SEED = Number((typeof arguments == 'object' && arguments[0]) || Date.now() % 1e9);
+let rnd = SEED;
+Math.random = () => { // mulberry32
+  let t = rnd = rnd + 0x6D2B79F5 | 0;
+  t = Math.imul(t ^ t >>> 15, t | 1);
+  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+print('seed ' + SEED);
 
 const src = readFile('bus-jam.html').match(/<script>([\s\S]*)<\/script>/)[1];
-const timers = [];
-const element = () => new Proxy({ style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} } }, {
+let timers = [], timerId = 0;
+const drain = () => { while (timers.length) timers.shift().f() };
+const element = () => new Proxy({ style: {}, dataset: {}, hidden: true, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => k in t ? t[k] : k == 'getBoundingClientRect' ? () => ({ top: 0, bottom: 0 })
-    : k == 'querySelectorAll' ? () => [] : typeof k == 'string' && /^(append|remove|set)/.test(k) ? () => {} : 0,
+    : k == 'querySelectorAll' ? () => [] : typeof k == 'string' && /^(append|remove|set|focus)/.test(k) ? () => {} : 0,
   set: (t, k, v) => (t[k] = v, true),
 });
-const byId = {};
+let byId = {};
 const page = { getElementById: id => byId[id] ??= element(), createElement: element, querySelectorAll: () => [] };
-const boot = ls => new Function('document', 'window', 'location', 'localStorage', 'innerHeight', 'addEventListener', 'getComputedStyle', 'setTimeout', 'clearTimeout',
-  src + `;return { MODES, cells, path, key, tap, doShuffle, flush,
-    deal(m, streak) { setMode(m); level = streak; newLevel(); return { ...start, N, BAYS, F: FRONT() } },
-    state: () => ({ buses, queue, level, bays, used, mode }) }`)(
-  page, {}, { pathname: '/' }, ls, 800, () => {},
-  () => ({ paddingBottom: 0, paddingLeft: 0, paddingRight: 0 }), f => timers.push(f), () => { timers.length = 0 });
-const store = {}, ls = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v } };
-const game = boot(ls);
-
-// --- a separate copy of the boarding rules, fast enough to search with
-function board(queue, bays, F) {
-  for (;;) {
-    const full = bays.findIndex(b => b && b.n == b.k);
-    if (full >= 0) { bays[full] = null; continue }
-    const left = queue.filter((c, i) => {
-      const b = i < F && bays.find(b => b && b.c == c && b.n < b.k);
-      if (b) b.n++;
-      return !b;
-    });
-    if (left.length == queue.length) return queue;
-    queue = left;
-  }
+// a fresh copy of the game, as if the page had just been opened
+function boot(ls) {
+  byId = {};
+  timers = [];
+  return new Function('document', 'window', 'location', 'localStorage', 'innerHeight', 'addEventListener', 'getComputedStyle', 'setTimeout', 'clearTimeout',
+    src + `;return { MODES, cells, path, key, tap, doShuffle, flush, adopt, setMode, begin, exits, drive, solve, blockers,
+      deal(m, streak) { hideDlg(); setMode(m); level = streak; newLevel(); return start },
+      put(o) { ({ buses, queue, bays, used } = { buses, queue, bays, used, ...o }); render() },
+      N: () => N, F: () => FRONT(), state: () => ({ buses, queue, level, bays, used, mode, start }) }`)(
+    page, {}, { pathname: '/' }, ls, 800, () => {},
+    () => ({ paddingBottom: 0, paddingLeft: 0, paddingRight: 0 }),
+    f => (timers.push({ id: ++timerId, f }), timerId), id => { timers = timers.filter(t => t.id != id) });
 }
-const begin = g => ({ gone: g.bs.map(() => 0), bays: Array(g.BAYS).fill(null), queue: g.q.map(x => x % 10), order: [] });
-const exits = (g, s) => g.bs.map((_, i) => i).filter(i => !s.gone[i] && g.blockers[i].every(j => s.gone[j]));
-function drive(g, s, i) {
-  const gone = s.gone.slice(), bays = s.bays.map(b => b && { ...b });
-  gone[i] = 1;
-  bays[bays.indexOf(null)] = { c: g.bs[i].c, n: 0, k: g.bs[i].len * 2 };
-  return { gone, bays, queue: board(s.queue, bays, g.F), order: [...s.order, i] };
-}
+const storage = () => { const data = {}; return { data, getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v } } };
+const ls = storage(), game = boot(ls);
+const copy = x => JSON.parse(JSON.stringify(x));
 
 // a player who picks any free bus whose color is in the front row, or any free bus if there is none
-function play(g) {
-  let s = begin(g);
+function play(g, bl) {
+  let s = game.begin(g);
   while (s.queue.length) {
     if (!s.bays.includes(null)) return 0;
-    const free = exits(g, s), front = s.queue.slice(0, g.F), good = free.filter(i => front.includes(g.bs[i].c));
+    const free = game.exits(bl, s), front = s.queue.slice(0, game.F()).map(x => x % 10), good = free.filter(i => front.includes(g.bs[i].c));
     const pick = good.length ? good : free;
-    s = drive(g, s, pick[Math.random() * pick.length | 0]);
+    s = game.drive(g, s, pick[Math.random() * pick.length | 0]);
   }
   return 1;
 }
 
-// a winning order of buses, or null if there is none (or none was found within the limit)
-function solve(g) {
-  const seen = new Set(), todo = [begin(g)], score = s => s.queue.length - 2 * s.bays.filter(b => !b).length;
-  while (todo.length && seen.size < SEARCH_LIMIT) {
-    const s = todo.pop();
-    if (!s.queue.length) return s.order;
-    if (!s.bays.includes(null)) continue;
-    const id = s.gone.join('') + s.bays.map(b => b ? `${b.c}.${b.n}.${b.k}` : '-').sort();
-    if (seen.has(id)) continue;
-    seen.add(id);
-    todo.push(...exits(g, s).map(i => drive(g, s, i)).sort((a, b) => score(b) - score(a)));
-  }
-  return null;
-}
-
-// taps the winning order into the real game, to prove the copy of the rules above still matches it
+// taps the solver's winning order into the real game, to prove its copy of the boarding rules matches tick()
 function replayWins(g, order) {
   const streak = game.state().level, id = b => `${b.x},${b.y}`;
   for (const i of order) {
     game.tap(game.state().buses.findIndex(b => id(b) == id(g.bs[i])), element());
-    while (timers.length) timers.shift()();
+    drain();
   }
   return !game.state().queue.length && game.state().level == streak + 1;
 }
 
-// what is wrong with a dealt board, if anything
-function faults(g, m, streak) {
-  const out = [], where = g.bs.map(b => game.cells(b)), all = where.flat();
-  if (g.bs.length != game.MODES[m].count(streak)) out.push('wrong number of vehicles');
-  if (all.some(([x, y]) => x < 0 || y < 0 || x >= g.N || y >= g.N)) out.push('vehicle outside the lot');
-  if (new Set(all.map(game.key)).size != all.length) out.push('vehicles overlap');
+const unbalanced = (bs, q) => {
   const seats = {};
-  g.bs.forEach(b => seats[b.c] = (seats[b.c] || 0) + b.len * 2);
-  g.q.forEach(x => seats[x % 10] = (seats[x % 10] || 0) - 1);
-  if (Object.values(seats).some(n => n)) out.push('seats and passengers differ');
-  const spots = where.map(cs => new Set(cs.map(game.key)));
-  g.blockers = g.bs.map((b, i) => g.bs.map((_, j) => j).filter(j => j != i && game.path(b).some(c => spots[j].has(game.key(c)))));
+  bs.forEach(b => seats[b.c] = (seats[b.c] || 0) + b.len * 2);
+  q.forEach(x => seats[x % 10] = (seats[x % 10] || 0) - 1);
+  return Object.values(seats).some(n => n);
+};
+
+// what is wrong with a dealt board, if anything
+function faults(g, bl, m, streak) {
+  const out = [], all = g.bs.flatMap(b => game.cells(b)), N = game.N();
+  if (g.bs.length != game.MODES[m].count(streak)) out.push('wrong number of vehicles');
+  if (all.some(([x, y]) => x < 0 || y < 0 || x >= N || y >= N)) out.push('vehicle outside the lot');
+  if (new Set(all.map(game.key)).size != all.length) out.push('vehicles overlap');
+  if (unbalanced(g.bs, g.q)) out.push('seats and passengers differ');
   const gone = {};
-  for (let moved = true; moved;) { moved = false; g.bs.forEach((_, i) => { if (!gone[i] && g.blockers[i].every(j => gone[j])) gone[i] = moved = true }) }
+  for (let moved = true; moved;) { moved = false; g.bs.forEach((_, i) => { if (!gone[i] && bl[i].every(j => gone[j])) gone[i] = moved = true }) }
   if (Object.keys(gone).length != g.bs.length) out.push('lot cannot be cleared');
   return out;
 }
@@ -106,44 +89,161 @@ for (const m of Object.keys(game.MODES)) for (const streak of STREAKS) {
   const wrong = {};
   let sound = 0, won = 0, wins = 0, mismatched = 0;
   for (let n = 0; n < BOARDS; n++) {
-    const g = game.deal(m, streak), bad = faults(g, m, streak);
+    const g = copy(game.deal(m, streak)), bl = game.blockers(g.bs), bad = faults(g, bl, m, streak);
     bad.forEach(f => wrong[f] = (wrong[f] || 0) + 1);
     if (bad.length) continue;
     sound++;
-    for (let p = 0; p < PLAYS; p++) wins += play(g);
-    const order = solve(g);
+    for (let p = 0; p < PLAYS; p++) wins += play(g, bl);
+    const order = game.solve(g);
     if (order) { won++; if (!replayWins(g, order)) mismatched++ }
   }
   const name = `${game.MODES[m].name}, streak ${streak}: `, list = Object.entries(wrong).map(([f, n]) => `${f} (${n})`).join(', ');
   rate[m + streak] = wins / (sound * PLAYS || 1);
   check(!list, name + (list || `${BOARDS} boards dealt correctly`));
-  check(won >= BOARDS * MIN_WINNABLE, name + `${won} of ${BOARDS} can be won`);
-  check(!mismatched, name + (mismatched ? `${mismatched} winning orders fail in the real game: update board() here to match tick()` : 'winning orders work in the real game'));
+  check(won == BOARDS, name + `${won} of ${BOARDS} can be won`);
+  check(!mismatched, name + (mismatched ? `${mismatched} winning orders fail in the real game: update settle() to match tick()` : 'winning orders work in the real game'));
 }
 for (const s of STREAKS) {
   const pc = m => (rate[m + s] * 100).toFixed(0) + '%';
   check(rate['h' + s] < rate['m' + s], `streak ${s}: Hard is harder than Medium (color matching wins Easy ${pc('e')}, Medium ${pc('m')}, Hard ${pc('h')})`);
 }
 
-// Shuffle keeps seats matched to passengers
-let shuffled = 0;
+// Shuffle keeps seats matched to passengers, and works once
 for (const m of Object.keys(game.MODES)) {
-  game.deal(m, 2);
-  if (game.doShuffle()) shuffled++;
-  const st = game.state(), seats = {};
-  st.buses.forEach(b => seats[b.c] = (seats[b.c] || 0) + b.len * 2);
-  st.queue.forEach(x => seats[x % 10] = (seats[x % 10] || 0) - 1);
-  check(!Object.values(seats).some(n => n), `${game.MODES[m].name}: shuffle keeps seats matched to passengers`);
+  let shuffled = 0, wrong = 0, twice = 0;
+  for (let n = 0; n < 50; n++) {
+    game.deal(m, 2);
+    if (!game.doShuffle()) continue;
+    shuffled++;
+    if (unbalanced(game.state().buses, game.state().queue)) wrong++;
+    if (game.doShuffle()) twice++;
+  }
+  check(shuffled && !wrong && !twice, `${game.MODES[m].name}: shuffle works once and keeps seats matched to passengers`);
 }
-check(shuffled > 0, 'shuffle finds a swap on a dealt board');
 
-// a reload resumes the saved board
+// --- small boards set by hand, for the rest of the rules
+const bus = (x, y, len, d, c) => ({ x, y, len, d, c }), parked = (c, n, k) => ({ c, n, k });
+const dialog = () => byId.dlg?.hidden === false ? byId.dt.textContent : null;
+const fresh = (m = 'e', streak = 5) => { const s = storage(), g = boot(s); g.deal(m, streak); timers = []; return [g, s] };
 {
-  game.deal('m', 4);
-  game.flush();
-  const before = JSON.stringify(game.state());
-  const again = boot(ls);
-  check(JSON.stringify(again.state()) == before, 'a reload resumes the saved board');
+  const [g] = fresh();
+  g.put({ buses: [bus(0, 0, 1, 1, 0), bus(3, 0, 1, 1, 1)], queue: [0, 0, 1, 1] });
+  g.tap(0, element());
+  check(g.state().buses.length == 2 && !g.state().bays.some(b => b), 'a blocked bus stays in the lot');
+  g.put({ bays: [0, 0, 0, 0].map(() => parked(2, 0, 2)) });
+  g.tap(1, element());
+  check(g.state().buses.length == 2, 'no bus moves while the bays are full');
+
+  g.put({ buses: [bus(0, 0, 1, 0, 0), bus(1, 0, 1, 0, 0)] });
+  check(!g.doShuffle() && !g.state().used, 'shuffle is not used up when nothing can be swapped');
+  g.put({ buses: [bus(0, 0, 1, 0, 0), bus(1, 0, 1, 0, 1)] });
+  const real = Math.random;
+  Math.random = () => 0.99; // every random swap comes up identical
+  const ok = g.doShuffle();
+  Math.random = real;
+  check(ok && g.state().buses.map(b => b.c).join() == '1,0', 'shuffle rotates colors when random swaps change nothing');
 }
-if (failed) throw new Error(`${failed} checks failed`); // jsc only reports failure to the shell for an uncaught error
+// one tap from losing: the last free bay takes a bus nobody in the front row can board
+function nearLoss() {
+  const [g, s] = fresh();
+  g.put({ buses: [bus(0, 0, 1, 0, 0)], queue: [1, 1, 1, 0, 0], bays: [parked(2, 0, 2), parked(2, 0, 2), parked(2, 0, 2), null] });
+  g.tap(0, element());
+  return [g, s];
+}
+{
+  let [g] = nearLoss();
+  drain();
+  check(/Game over/.test(dialog()) && g.state().level == 5, 'full bays with no match end the game');
+  check(byId.dy.textContent == 'Retry board', 'the main button after a loss is Retry board');
+  const first = JSON.stringify(g.state().start);
+  byId.dy.onclick();
+  check(!dialog() && g.state().level == 5 && JSON.stringify(g.state().start) == first && g.state().buses.length == g.state().start.bs.length, 'Retry board puts the same board back and keeps the streak');
+  [g] = nearLoss();
+  drain();
+  byId.dn.onclick();
+  check(g.state().level == 0, 'New game after a loss resets the streak');
+
+  [g] = nearLoss();
+  byId.rs.onclick();
+  drain();
+  check(byId.dy.textContent == 'Reset', 'a game ending does not replace an open dialog');
+  byId.dn.onclick();
+  drain();
+  check(/Game over/.test(dialog()), 'boarding carries on once the dialog is closed');
+  [g] = nearLoss();
+  byId.rs.onclick();
+  drain();
+  byId.dy.onclick();
+  drain();
+  check(!dialog() && g.state().level == 5, 'Reset keeps the streak even as a game is ending');
+}
+{
+  const [g] = fresh();
+  g.put({ buses: [bus(0, 0, 1, 0, 0)], queue: [0, 0] });
+  g.tap(0, element());
+  drain();
+  check(/You win/.test(dialog()) && g.state().level == 6 && byId.dy.textContent == 'Next board', 'a win raises the streak and offers the next board');
+  byId.dy.onclick();
+  check(g.state().level == 6 && g.state().queue.length > 0, 'Next board keeps the streak');
+}
+
+// --- saving
+{
+  const [g, s] = fresh('m', 4);
+  g.flush();
+  const before = JSON.stringify(g.state());
+  check(JSON.stringify(boot(s).state()) == before, 'a reload resumes the saved board');
+}
+{
+  const [g] = fresh('m', 4), before = JSON.stringify(g.state());
+  g.setMode('h');
+  const hard = g.state().level;
+  g.setMode('m');
+  check(hard == 0 && JSON.stringify(g.state()) == before, 'each mode keeps its own board and streak');
+}
+{
+  const s = storage(), a = boot(s);
+  a.deal('m', 2);
+  a.flush();
+  const b = boot(s);
+  b.deal('m', 7);
+  b.flush();
+  a.flush();
+  check(JSON.parse(s.data['bus-jam-v1']).saves.m.level == 7, 'an idle tab does not overwrite a newer save');
+  a.adopt();
+  check(JSON.stringify(a.state()) == JSON.stringify(b.state()), 'an idle tab picks up the newer save');
+  a.deal('e', 3);
+  a.flush();
+  check(JSON.parse(s.data['bus-jam-v1']).saves.m.level == 7, 'playing one mode keeps the saves of the others');
+}
+{
+  const s = storage(), full = { getItem: s.getItem, setItem() { throw Error('full') } }, g = boot(full);
+  g.deal('e', 3);
+  g.flush();
+  g.adopt();
+  check(g.state().level == 3, 'the game still works when storage is blocked');
+}
+const corrupt = {
+  'no bus list': b => { delete b.buses }, 'an empty bus list': b => { b.buses = [] }, 'a bad color': b => { b.buses[0].c = 99 },
+  'a bus off the grid': b => { b.buses[0].x = 50 }, 'overlapping buses': b => { b.buses[1] = { ...b.buses[0], c: b.buses[1].c, len: b.buses[1].len } },
+  'the wrong number of bays': b => { b.bays.pop() }, 'a missing passenger': b => { b.queue.pop() }, 'no starting board': b => { delete b.start },
+};
+for (const [name, spoil] of Object.entries(corrupt)) {
+  const [g, s] = fresh('m', 6);
+  g.flush();
+  const d = JSON.parse(s.data['bus-jam-v1']);
+  spoil(d.saves.m);
+  s.data['bus-jam-v1'] = JSON.stringify(d);
+  let st, error = '';
+  try { st = boot(s).state() } catch (e) { error = ` (${e})` }
+  check(st && st.level == 6 && st.buses.length == game.MODES.m.count(6) && !unbalanced(st.buses, st.queue), `a save with ${name} is replaced and keeps its streak` + error);
+}
+for (const bad of ['{', 'null', '[]', '{"mode":"constructor","saves":{}}', '{"mode":"m","saves":{"m":5}}', '{"mode":"e","saves":{"e":null}}']) {
+  const s = storage();
+  s.data['bus-jam-v1'] = bad;
+  let ok = false;
+  try { ok = boot(s).state().buses.length > 0 } catch (e) {}
+  check(ok, 'the game starts from a save of ' + bad);
+}
+if (failed) throw new Error(`${failed} checks failed. To repeat this run, add: -- ${SEED}`); // jsc only reports failure to the shell for an uncaught error
 print('\nAll checks passed');

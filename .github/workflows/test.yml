@@ -1,0 +1,11 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest # for the built-in JavaScript engine, as used locally
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc test-gen.js
