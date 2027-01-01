@@ -31,7 +31,7 @@ Download or clone this repo and open `bus-jam.html` in a browser. There is nothi
 
 ## Test the boards
 
-[`test-gen.js`](test-gen.js) deals boards in every mode and checks that they are fair, that nearly all can be won, and that Hard is harder than Medium. On a Mac it runs with the built-in JavaScript engine, from this folder:
+[`test-gen.js`](test-gen.js) deals boards in every mode and checks that they are fair, that nearly all can be won, that Hard is harder than Medium, that Shuffle keeps seats matched to passengers, and that a reload resumes the saved board. On a Mac it runs with the built-in JavaScript engine, from this folder:
 
 ```bash
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc test-gen.js

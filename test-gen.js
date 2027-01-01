@@ -12,12 +12,14 @@ const element = () => new Proxy({ style: {}, dataset: {}, classList: { add() {},
 });
 const byId = {};
 const page = { getElementById: id => byId[id] ??= element(), createElement: element, querySelectorAll: () => [] };
-const game = new Function('document', 'window', 'location', 'localStorage', 'innerHeight', 'addEventListener', 'getComputedStyle', 'setTimeout', 'clearTimeout',
-  src + `;return { MODES, cells, path, key, tap,
+const boot = ls => new Function('document', 'window', 'location', 'localStorage', 'innerHeight', 'addEventListener', 'getComputedStyle', 'setTimeout', 'clearTimeout',
+  src + `;return { MODES, cells, path, key, tap, doShuffle, flush,
     deal(m, streak) { setMode(m); level = streak; newLevel(); return { ...start, N, BAYS, F: FRONT() } },
-    state: () => ({ buses, queue, level }) }`)(
-  page, {}, { pathname: '/' }, { getItem: () => null, setItem() {} }, 800, () => {},
+    state: () => ({ buses, queue, level, bays, used, mode }) }`)(
+  page, {}, { pathname: '/' }, ls, 800, () => {},
   () => ({ paddingBottom: 0, paddingLeft: 0, paddingRight: 0 }), f => timers.push(f), () => { timers.length = 0 });
+const store = {}, ls = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v } };
+const game = boot(ls);
 
 // --- a separate copy of the boarding rules, fast enough to search with
 function board(queue, bays, F) {
@@ -121,6 +123,27 @@ for (const m of Object.keys(game.MODES)) for (const streak of STREAKS) {
 for (const s of STREAKS) {
   const pc = m => (rate[m + s] * 100).toFixed(0) + '%';
   check(rate['h' + s] < rate['m' + s], `streak ${s}: Hard is harder than Medium (color matching wins Easy ${pc('e')}, Medium ${pc('m')}, Hard ${pc('h')})`);
+}
+
+// Shuffle keeps seats matched to passengers
+let shuffled = 0;
+for (const m of Object.keys(game.MODES)) {
+  game.deal(m, 2);
+  if (game.doShuffle()) shuffled++;
+  const st = game.state(), seats = {};
+  st.buses.forEach(b => seats[b.c] = (seats[b.c] || 0) + b.len * 2);
+  st.queue.forEach(x => seats[x % 10] = (seats[x % 10] || 0) - 1);
+  check(!Object.values(seats).some(n => n), `${game.MODES[m].name}: shuffle keeps seats matched to passengers`);
+}
+check(shuffled > 0, 'shuffle finds a swap on a dealt board');
+
+// a reload resumes the saved board
+{
+  game.deal('m', 4);
+  game.flush();
+  const before = JSON.stringify(game.state());
+  const again = boot(ls);
+  check(JSON.stringify(again.state()) == before, 'a reload resumes the saved board');
 }
 if (failed) throw new Error(`${failed} checks failed`); // jsc only reports failure to the shell for an uncaught error
 print('\nAll checks passed');

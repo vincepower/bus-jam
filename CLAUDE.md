@@ -12,10 +12,10 @@ A casual bus-parking color-matching puzzle for phones. The whole game lives in o
 - **Controls:**
   - **Reset** puts the same board back and keeps the streak.
   - **New game** deals a fresh board and resets the streak, after a confirm.
-  - **🔀 Shuffle** works once per round. It swaps colors only among buses of the same length, which keeps seats and passengers balanced.
+  - **🔀 Shuffle** works once per round. It swaps colors only among buses of the same length, which keeps seats and passengers balanced. If random swaps keep coming up identical it rotates colors within each length instead, and flashes the button when every length group is a single color and nothing can be swapped.
   - **Mode button** (the current mode's name with a ▾) opens a picker for Easy, Medium and Hard. Each mode keeps its own streak and its own board in progress, so switching away and back resumes where you left off.
   - **Home button** (house icon) links to `../`, the list of games. It only shows when the page address is `/games/<name>/`. The board is already saved, so the game resumes on return.
-- **Saving:** the current mode, and every mode's streak and board, are saved in `localStorage` and restored on reload. If storage is blocked, the game still works but forgets on reload.
+- **Saving:** the current mode, and every mode's streak and board, are saved in `localStorage` and restored on reload. Writes are throttled to about once a second, with a final write on page hide. A saved board is sanity-checked before it is resumed, so a corrupt or hand-edited save is replaced rather than crashing the game. If storage is blocked, the game still works but forgets on reload.
 
 ## Modes (`MODES` object)
 | | Easy | Medium | Hard |
@@ -28,16 +28,17 @@ A casual bus-parking color-matching puzzle for phones. The whole game lives in o
 
 Hard was tuned by simulation. A sixth bay or a fourth boarding spot makes it about as easy as Medium, or easier.
 
-`hard` (true for Medium and Hard) switches on the larger arrow sizing and the `.hard` CSS for small cells.
+Each mode's `hard` flag (true for Medium and Hard) switches on the larger arrow sizing and the `.hard` CSS for small cells.
 
 ## Code map (all inside `<script>`)
-- `gen(n)`: places vehicles at random. A bus is placed only if its exit path is clear of the buses already placed, so removing them in reverse placement order always clears the lot. Bays can still make a board hard to win.
-- `newLevel()`, `load()`, `render()`, `tap()`, `tick()`: dealing a board, resetting it, drawing it, handling a tap, and the boarding loop.
-- `save()`, `setMode()`: `save()` runs on every `render()`. `setMode()` resumes a mode's saved board, or deals a new one if it is finished or its bay count no longer matches `MODES`.
+- `gen(n)`: places vehicles at random. A bus is placed only if its exit path is clear of the buses already placed, so removing them in reverse placement order always clears the lot. Bays can still make a board hard to win. The whole-board retry is capped, and the fullest attempt is dealt rather than ever hanging.
+- `newLevel()`, `load()`, `render()`, `tap()`, `tick()`: dealing a board, resetting it, drawing it, handling a tap, and the boarding loop. `render()` rebuilds the lot's buses only when they change (a signature of mode and bus fields); bays, the boarding row and the queue redraw every call, which keeps the 250 ms boarding ticks cheap.
+- `save()`, `flush()`, `setMode()`, `resumeOk()`: `save()` snapshots state on every `render()` but writes to `localStorage` at most once a second; `flush()` writes immediately and runs on `pagehide` and `visibilitychange`. `setMode()` resumes a mode's saved board if `resumeOk()` accepts it, or deals a new one if it is missing, finished, invalid, or its bay count no longer matches `MODES`.
 - `next(ms)`: schedules `tick()`. Always use it, so only one boarding loop runs at a time.
-- `$('lot').onpointerdown`: picks the vehicle for a tap. On small cells it accepts taps just outside a vehicle, for a 44px target.
+- `$('lot').onpointerdown`: picks the vehicle for a tap, ignoring non-primary pointers and non-left buttons. On small cells it accepts taps just outside a vehicle, for a 44px target.
+- `doShuffle()`: the 🔀 button's logic, returning whether the colors actually changed.
 - `car(b)`: the 1-cell vehicle, a station wagon. It is drawn in side view when moving left or right, and as a front or back view when moving down or up.
-- `veh(b)`: buses (2 and 3 cells) in a forced "2.5D" view. The roof is on top, and the side, front or rear face always shows toward the bottom of the screen.
+- `veh(b)`: buses (2 and 3 cells), drawn by `vehDraw()` and cached per length/direction/color in `vehCache`, since colors repeat across a board. The roof is on top, and the side, front or rear face always shows toward the bottom of the screen.
 - `arrowSvg()`: draws the white block arrow inside a given box.
 - `ppl(x)`: passenger figures. A queue value of `x % 10` is the color index, and `x >= 10` means the dress variant.
 - `paint()`: the asphalt lot with dashed cell lines and corner "+" marks.
@@ -56,10 +57,10 @@ Node is not installed on this Mac, so run the board test with the built-in engin
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc test-gen.js
 ```
 
-- For each mode at three streaks it deals 200 boards and checks that they follow the dealing rules, that seats match passengers, that at least 98% can be won, and that Hard is harder than Medium.
-- Run it after changing `MODES`, `gen()`, `newLevel()`, `tap()` or `tick()`.
+- For each mode at three streaks it deals 200 boards and checks that they follow the dealing rules, that seats match passengers, that at least 98% can be won, and that Hard is harder than Medium. It also checks that Shuffle keeps seats matched to passengers, and that a simulated reload resumes the saved board.
+- Run it after changing `MODES`, `gen()`, `newLevel()`, `tap()`, `tick()`, `doShuffle()` or the saving code.
 - It runs the game's real script. It also has its own copy of the boarding rules, `board()`, for searching quickly; if you change how boarding works in `tick()`, change that too. The test fails if the two disagree.
-- It does not cover touch, saving or layout. Check those in a browser.
+- It does not cover touch or layout. Check those in a browser.
 
 ## Publishing
 The game is live at https://eh.fo/games/bus-jam/. Edit it here only. When asked to publish, test it, commit, push to `main`, then run this from this folder:
