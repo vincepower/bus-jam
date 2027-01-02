@@ -3,7 +3,7 @@
 A casual bus-parking color-matching puzzle for phones. The whole game lives in one file, `bus-jam.html`: HTML, CSS and plain JavaScript, with no libraries and no build step. All in-game graphics are SVG generated in JavaScript; the only image files are the app icons in `assets/`. A small service worker, `sw.js`, adds offline play.
 
 ## How the game plays
-- **Lot:** buses sit on a square grid and each one faces a direction. Tapping a bus drives it out that way, with a short animation, but only if nothing blocks its path. When it is blocked, the tapped bus shakes, white dots trace its path, the blocking bus pulses red and a ✕ marks the collision cell. When the bays are full, the bays shake instead.
+- **Lot:** buses sit on a square grid and each one faces a direction. Tapping a bus drives it out that way when the finger lifts, with a short animation, but only if nothing blocks its path. When it is blocked, the tapped bus shakes, white dots trace its path, the blocking bus pulses red and a ✕ marks the collision cell. When the bays are full, the bays shake instead.
 - **Bays:** a bus that leaves the lot parks in a free waiting bay.
 - **Passengers:** a single-file line feeds a front "boarding" row. Anyone in that row can board a parked bus of their color, and several can board at once. A bus leaves once it is full.
 - **Capacity:** a 1-cell car holds 2, a 2-cell bus holds 4 and a 3-cell bus holds 6. The queue is generated so that the seats of each color always equal the passengers of that color.
@@ -40,7 +40,7 @@ Each mode's `hard` flag (true for Medium and Hard) switches on the larger arrow 
 - `newLevel()`, `load()`, `render()`, `tap()`, `tick()`: dealing a board, resetting it, drawing it, handling a tap, and the boarding loop. `render()` rebuilds the lot's buses only when they change (a signature of mode and bus fields); bays, the boarding row and the queue redraw every call, which keeps the 250 ms boarding ticks cheap. `tap()` adds a `.ghost` copy of the bus to animate it driving out; the real one is already in its bay.
 - `save()`, `flush()`, `adopt()`, `setMode()`, `resumeOk()`: `save()` snapshots state on every `render()` but writes to `localStorage` at most once a second; `flush()` writes immediately and runs on `pagehide` and `visibilitychange`. `dirty` holds the modes changed since the last write. `adopt()` loads a newer save from another tab when this one is shown or focused. `setMode()` resumes a mode's saved board if `resumeOk()` accepts it, or deals a new one if it is missing, finished, invalid, or its bay count no longer matches `MODES`.
 - `next(ms)`: schedules `tick()`. Always use it, so only one boarding loop runs at a time. `tick()` stops while a dialog is open (`paused`), and `closeDlg()` starts it again, so a game ending can never swap the dialog under the player's finger.
-- `$('lot').onpointerdown`: picks the vehicle for a tap, ignoring non-primary pointers and non-left buttons. On small cells it accepts taps just outside a vehicle, for a 44px target.
+- `$('lot').onpointerdown` and the `pointerup` listener: the first picks the vehicle for a tap and the second drives it out, so sliding off it first cancels the tap. They ignore non-primary pointers and non-left buttons. On small cells they accept taps just outside a vehicle, for a 44px target.
 - `press()`: taps from the keyboard, or from a screen reader that sends a click with no pointer.
 - `say()`: announces moves to screen readers. `render()` keeps the labels on the buses, bays and queue up to date.
 - `doShuffle()`: the 🔀 button's logic, returning whether the colors actually changed.
@@ -50,9 +50,18 @@ Each mode's `hard` flag (true for Medium and Hard) switches on the larger arrow 
 - `arrowSvg()`: draws the white block arrow inside a given box.
 - `ppl(x)`: passenger figures. A queue value of `x % 10` is the color index, and `x >= 10` means the dress variant.
 - `paint()`: the asphalt lot with dashed cell lines and corner "+" marks.
-- `fit()`: sizes the lot to the visible screen height, so nothing needs scrolling on phones. It multiplies by the zoom scale, so pinching to zoom does not shrink the lot. On a phone held sideways (landscape, up to 500px tall) the lot sits on the left with everything else beside it.
+- `fit()`: sizes the lot to the visible screen height, so nothing needs scrolling on phones. It multiplies by the zoom scale, so pinching to zoom does not shrink the lot. On a screen too short for everything, as at 400% zoom, it adds the `.scroll` class so the page scrolls instead of being cut off. On a phone held sideways (landscape, up to 500px tall and at least 520px wide) the lot sits on the left with everything else beside it.
 - **Screen edges:** the page uses `viewport-fit=cover`, so every edge needs its own `env(safe-area-inset-*)` padding: top and bottom on `#app`, left and right on `body`, all four on the dialogs. A folded iPhone Duo has its status icons down the right side. Safari keeps pages clear of them, but full-screen in-app web views do not, so test there too.
 - `ask()`, `showDlg()`, `closeDlg()`: the custom confirm and win/lose dialog, and the mode picker. They move keyboard focus into the dialog, make the rest of the page `inert`, and put focus back after. Browser alerts are blocked where the game is hosted.
+
+## Accessibility
+The target is WCAG 2.2 AA. Keep to these when changing the look or the controls:
+- Text needs 4.5:1 contrast in both themes. Symbols, outlines and focus rings need 3:1. `--line` passes on `--slot` in both themes.
+- White color symbols need a dark edge (the last argument of `mark()`), because white alone is too faint on orange and green.
+- Taps act on release, not on press.
+- Nothing may animate for more than 5 seconds by itself, and all animation stops under `prefers-reduced-motion`.
+- Do not use `disabled` on a button that may have focus, since that drops the keyboard's place. Shuffle uses `aria-disabled`.
+- Known gap: cells in Hard are under 24px on very small screens, such as an iPhone SE (1st generation) in Safari. Taps go to the nearest bus, and making the cells larger would mean scrolling during play.
 
 ## Offline play (`sw.js`)
 - The page registers it only at `/games/<name>/`, so it is off when `bus-jam.html` is opened as a file.
@@ -63,7 +72,10 @@ Each mode's `hard` flag (true for Medium and Hard) switches on the larger arrow 
 
 ## Icons (`assets/`)
 - `icon.svg`: the browser tab icon. A simplified bus on a 16-unit grid, so it stays clear at 16px on light and dark tabs.
-- `icon-180.png` (iPhone Home Screen), `icon-192.png` and `icon-512.png` (manifest): a more detailed bus on a road. They fill the whole square, because phones round the corners themselves.
+- `icon-180.png` (iPhone Home Screen), `icon-192.png` and `icon-512.png` (manifest, and tabs without SVG icons): a more detailed bus on a road. They fill the whole square, because iPhones round the corners themselves.
+- `icon-maskable-192.png` and `icon-maskable-512.png` (Android Home Screen): the same picture with a smaller bus. Android crops icons to a circle or other shape, so the bus must stay inside the middle 80%. They are drawn from `icon-maskable.svg`, which sits outside `assets/` because it is not published.
+- Keep all PNGs free of transparency, which iPhones fill with black.
+- The manifest `id` is how phones recognize an installed game, so never change it.
 
 ## Testing
 Node is not installed on this Mac, so run the board test with the built-in engine, from this folder. It takes about 7 seconds:
@@ -73,7 +85,7 @@ Node is not installed on this Mac, so run the board test with the built-in engin
 ```
 
 - For each mode at three streaks it deals 200 boards and checks that they follow the dealing rules, that seats match passengers, that every board can be won, and that Hard is harder than Medium.
-- It also checks Shuffle, blocked and full-bay taps, winning, losing and retrying, dialogs opened while passengers board, mode switching, reloads, two tabs, blocked storage, corrupt saves, and `sw.js` with the network failing, slow or updated.
+- It also checks Shuffle, blocked and full-bay taps, cancelled taps, winning, losing and retrying, dialogs opened while passengers board, mode switching, reloads, two tabs, blocked storage, corrupt saves, and `sw.js` with the network failing, slow or updated, and that it keeps every icon.
 - Boards are random. The first line printed is the seed; to repeat a run, add `-- SEED` to the command.
 - GitHub runs it on every push and pull request (`.github/workflows/test.yml`).
 - Run it after changing `MODES`, `gen()`, `newLevel()`, `solve()`, `tap()`, `tick()`, `doShuffle()`, the dialogs, the saving code or `sw.js`.

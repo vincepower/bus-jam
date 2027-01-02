@@ -14,7 +14,7 @@ Math.random = () => { // mulberry32
 print('seed ' + SEED);
 
 const src = readFile('bus-jam.html').match(/<script>([\s\S]*)<\/script>/)[1];
-let timers = [], timerId = 0;
+let timers = [], timerId = 0, heard = {};
 const drain = () => { while (timers.length) timers.shift().f() };
 const element = () => new Proxy({ style: {}, dataset: {}, hidden: true, classList: { add() {}, remove() {}, toggle() {} } }, {
   get: (t, k) => k in t ? t[k] : k == 'getBoundingClientRect' ? () => ({ top: 0, bottom: 0 })
@@ -32,7 +32,7 @@ function boot(ls) {
       deal(m, streak) { hideDlg(); setMode(m); level = streak; newLevel(); return start },
       put(o) { ({ buses, queue, bays, used } = { buses, queue, bays, used, ...o }); render() },
       N: () => N, F: () => FRONT(), state: () => ({ buses, queue, level, bays, used, mode, start }) }`)(
-    page, {}, { pathname: '/' }, ls, 800, () => {},
+    page, {}, { pathname: '/' }, ls, 800, (name, f) => { heard[name] = f },
     () => ({ paddingBottom: 0, paddingLeft: 0, paddingRight: 0 }),
     f => (timers.push({ id: ++timerId, f }), timerId), id => { timers = timers.filter(t => t.id != id) });
 }
@@ -142,6 +142,29 @@ const fresh = (m = 'e', streak = 5) => { const s = storage(), g = boot(s); g.dea
   const ok = g.doShuffle();
   Math.random = real;
   check(ok && g.state().buses.map(b => b.c).join() == '1,0', 'shuffle rotates colors when random swaps change nothing');
+}
+// a tap counts on release, and sliding off the bus first cancels it
+{
+  const [g] = fresh(), e = element(), at = (x, id = 1) => ({ clientX: x, clientY: 20, pointerId: id, button: 0, isPrimary: true, preventDefault() {} });
+  e.getBoundingClientRect = () => ({ left: 0, top: 0, right: 40, bottom: 40 });
+  byId.lot.clientWidth = 300;
+  byId.lot.querySelectorAll = s => s == '.bus' ? [e] : [];
+  const left = () => g.state().buses.length;
+  g.put({ buses: [bus(0, 0, 1, 0, 0)], queue: [0, 0] });
+  byId.lot.onpointerdown(at(20));
+  const down = left();
+  heard.pointerup(at(200));
+  heard.pointerup(at(20));
+  const slid = left();
+  byId.lot.onpointerdown(at(20));
+  heard.pointercancel();
+  heard.pointerup(at(20));
+  const cancelled = left();
+  byId.lot.onpointerdown(at(20));
+  heard.pointerup(at(20, 2));
+  const other = left();
+  heard.pointerup(at(22));
+  check(down == 1 && slid == 1 && cancelled == 1 && other == 1 && left() == 0, 'a bus goes on release, and sliding off it cancels the tap');
 }
 // one tap from losing: the last free bay takes a bus nobody in the front row can board
 function nearLoss() {
@@ -270,6 +293,9 @@ for (const bad of ['{', 'null', '[]', '{"mode":"constructor","saves":{}}', '{"mo
   const files = Object.keys(kept).map(u => u.slice(scope.length));
   let missing = files.filter(f => f && (() => { try { readFile(f); return false } catch (e) { return true } })());
   check(!missing.length, 'offline: every file to keep exists' + (missing.length ? ', except ' + missing : ''));
+  const icons = JSON.parse(readFile('manifest.json')).icons, used = ['manifest.json', ...icons.map(i => i.src), ...[...readFile('bus-jam.html').matchAll(/href="(assets\/[^"]+)"/g)].map(m => m[1])];
+  missing = used.filter(f => !files.includes(f));
+  check(!missing.length && icons.some(i => i.purpose == 'maskable'), 'offline: every icon is kept' + (missing.length ? ', except ' + missing : ''));
   check(get(scope) == 'installed ' + scope && get(scope + '?a=1') == 'installed ' + scope, 'offline: the game opens with no network');
   network = async () => res('broken', false);
   check(get(scope) == 'installed ' + scope, 'offline: a server error falls back to the copy');
@@ -279,6 +305,11 @@ for (const bad of ['{', 'null', '[]', '{"mode":"constructor","saves":{}}', '{"mo
   const online = get(scope);
   network = () => Promise.reject(Error('offline'));
   check(online == 'new version' && get(scope) == 'new version', 'offline: a new version is used at once and kept');
+  const { put } = cache;
+  cache.put = async () => { throw Error('full') };
+  network = async () => res('newest');
+  check(get(scope) == 'newest', 'offline: a full disk does not stop the newest version opening');
+  cache.put = put;
   check(get('https://x/games/') == 'not handled', 'offline: pages outside the game are left alone');
 }
 if (failed) throw new Error(`${failed} checks failed. To repeat this run, add: -- ${SEED}`); // jsc only reports failure to the shell for an uncaught error

@@ -8,7 +8,7 @@ A casual bus-parking puzzle for phones. Get the buses out of a crowded lot and m
 
 ## How to play
 
-- Tap a bus to drive it out in the direction of its arrow. It only moves if nothing is in its way.
+- Tap a bus to drive it out in the direction of its arrow. It only moves if nothing is in its way. Slide your finger off the bus before lifting it to cancel.
 - Buses that get out park in a waiting bay, and passengers in the front row board the bus that matches their color. Each color also has its own symbol, so you can match by shape instead.
 - A full bus leaves and frees up its bay. Cars hold 2 passengers, short buses 4 and long buses 6.
 - You win when everyone has boarded, and every board dealt can be won. You lose if every bay is taken and nobody in the front row can board.
@@ -28,6 +28,8 @@ There are three difficulties, and boards get harder as your win streak grows:
 | Colors | 4 | 5 | 5 |
 
 Your boards and streaks are saved in your browser. To play full screen, use your phone's **Add to Home Screen** option.
+
+The game is built to meet WCAG 2.2 AA: it has color symbols, keyboard play, readable contrast in light and dark themes, and support for zoom and reduced motion.
 
 It also works offline. Open it once from the Home Screen icon while you are online, and after that it opens without a connection.
 

@@ -4,6 +4,7 @@
 <title>Bus Jam</title>
 <meta name="claude:search" content="A casual bus parking puzzle game. Tap buses to drive them out of a grid lot into waiting bays, where passengers of the matching color board them. Bright colored buses on a gray lot, built for phones. Similar to Bus Fever or Bus Jam style traffic jam puzzles.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bus Jam">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1d21" media="(prefers-color-scheme: dark)">
@@ -11,41 +12,44 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
 <link rel="icon" href="assets/icon.svg" sizes="any" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <style>
-:root{--bg:#f4f1ea;--fg:#222;--slot:#e3e0d8;--btn:#222;--btnfg:#fff}
+:root{--line:#7a7a7a;--bg:#f4f1ea;--fg:#222;--slot:#e3e0d8;--btn:#222;--btnfg:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1d21;--fg:#eee;--slot:#2a2d33;--btn:#eee;--btnfg:#111}}
 :root[data-theme="dark"]{--bg:#1b1d21;--fg:#eee;--slot:#2a2d33;--btn:#eee;--btnfg:#111}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;overflow:hidden}
+/* set by fit() when the screen is too short to hold everything, as when zoomed in a lot */
+.scroll,.scroll body{height:auto;overflow:visible}
 *{-webkit-tap-highlight-color:transparent}
 body{margin:0;box-sizing:border-box;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,sans-serif;display:flex;justify-content:center;-webkit-user-select:none;user-select:none}
 #app{width:100%;max-width:520px;height:100dvh;box-sizing:border-box;padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
-h1{font-size:15px;margin:0;display:flex;justify-content:space-between;align-items:center;flex:none}
-h1 button{min-height:44px;padding:6px 10px;font-size:13px;white-space:nowrap}
-h1>span:last-child{display:flex;gap:4px}
+header{font-size:15px;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 0;justify-content:space-between;align-items:center;flex:none}
+header button{min-height:44px;padding:6px 10px;font-size:13px;white-space:nowrap}
+header>span:last-child{display:flex;gap:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-:focus-visible{outline:3px solid #f39c12;outline-offset:2px}
-.bus:focus-visible{outline:4px solid #fff;outline-offset:-2px;border-radius:10px;z-index:3}
+:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.bus:focus-visible{outline:4px solid #fff;outline-offset:-2px;box-shadow:0 0 0 4px #111;border-radius:10px;z-index:3}
 .hard .bus,.hard .ghost{padding:.35%}
 .hard .bus>div{border-radius:6px}
 .hard #bays{gap:5px}
 .hard .seats{gap:2px}
 .hard .seat{flex-basis:8px;border-width:1.5px}
-h1>span:first-child{display:flex;align-items:center;gap:8px;white-space:nowrap}
+header>span:first-child{display:flex;align-items:center;gap:8px;white-space:nowrap}
 #home{display:flex;align-items:center;background:var(--btn);color:var(--btnfg);border-radius:10px;padding:6px 8px;min-height:44px;box-sizing:border-box;-webkit-touch-callout:none}
 #home[hidden]{display:none}
 #home svg{width:17px;height:17px;display:block}
-@media (max-width:380px),(max-width:640px) and (max-height:500px) and (orientation:landscape){h1 button{padding:6px 5px;font-size:12px}#home{padding:6px 5px}h1>span:first-child{gap:5px}#queue{gap:3px}#queue .p{width:19px}}
-#dlg,#mdlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))}
+@media (max-width:380px),(max-width:640px) and (max-height:500px) and (orientation:landscape){header button{padding:6px 5px;font-size:12px}#home{padding:6px 5px}header>span:first-child{gap:5px}#queue{gap:3px}#queue .p{width:19px}}
+#dlg,#mdlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;overflow:auto;z-index:10;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))}
 #dlg[hidden],#mdlg[hidden]{display:none}
-#dlg .box,#mdlg .box{background:var(--bg);color:var(--fg);border-radius:16px;padding:20px;width:100%;max-width:300px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#dlg .box,#mdlg .box{background:var(--bg);color:var(--fg);border-radius:16px;padding:20px;margin:auto;box-sizing:border-box;width:100%;max-width:340px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #mdlg h2{margin:0 0 8px;font-size:22px}
 #mdlg p{margin:0 0 14px;font-size:14px;opacity:.8}
 #mdlg .col{display:flex;flex-direction:column;gap:8px}
 #mdlg .col button{padding:12px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
 #mdlg .col button small{opacity:.7;font-size:12px}
-#mdlg .col button.cur{outline:3px solid #f39c12;outline-offset:2px}
+#mdlg .col button.cur small{opacity:1;font-weight:700}
+#mdlg .col button.cur small::before{content:'✓ '}
 #mdlg .alt{background:var(--slot);color:var(--fg);justify-content:center!important}
 #dlg p{margin:0 0 16px;font-size:16px;font-weight:600}
 #dlg h2{margin:0 0 8px;font-size:26px}
@@ -53,7 +57,7 @@ h1>span:first-child{display:flex;align-items:center;gap:8px;white-space:nowrap}
 #dlg .row{display:flex;gap:10px}
 #dlg .row button{flex:1;padding:12px}
 #dlg .alt{background:var(--slot);color:var(--fg)}
-#lot{position:relative;touch-action:manipulation;flex:none;align-self:center;width:min(100%,calc(100dvh - 235px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));aspect-ratio:1;background:radial-gradient(circle at 30% 20%,#4a4f57,#383c43 70%);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 5px #6b7078,inset 0 0 0 7px #2a2d32,inset 0 3px 10px rgba(0,0,0,.45)}
+#lot{position:relative;max-width:100%;touch-action:manipulation;flex:none;align-self:center;width:min(100%,calc(100dvh - 235px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));aspect-ratio:1;background:radial-gradient(circle at 30% 20%,#4a4f57,#383c43 70%);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 5px #6b7078,inset 0 0 0 7px #2a2d32,inset 0 3px 10px rgba(0,0,0,.45)}
 #lot svg.paint{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bus,.ghost{position:absolute;padding:1%;touch-action:manipulation;cursor:pointer;box-sizing:border-box}
 .bus>div,.ghost>div{position:relative;width:100%;height:100%;border-radius:12px}
@@ -77,23 +81,26 @@ svg.v25{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 .bay .b{height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .bay .b svg{width:13px;height:13px}
 .seats{display:flex;justify-content:center;gap:3px;width:100%;box-sizing:border-box;padding:0 4px}
-.seat{box-sizing:border-box;flex:0 1 12px;min-width:0;aspect-ratio:1;border-radius:50%;border:2px solid rgba(128,128,128,.6)}
+.seat{box-sizing:border-box;flex:0 1 12px;min-width:0;aspect-ratio:1;border-radius:50%;border:2px solid var(--line)}
+.seat.on{border-color:var(--fg)}
+.bay.none{opacity:.8}
+.bay .b,.seat{forced-color-adjust:none}
 #queue{display:flex;gap:4px;align-items:center;justify-content:center;height:34px;flex:none}
 .p{width:21px;height:31px;flex:none;display:flex;align-items:center;justify-content:center}
 .p svg.pp{width:100%;height:100%;overflow:visible}
 .p.f{width:42px;height:42px;border-radius:50%;padding:2px 6px 3px;box-sizing:border-box;background:var(--bg);box-shadow:0 0 0 2px var(--fg)}
-.p.e{background:transparent;box-shadow:none;border:2px dashed rgba(128,128,128,.6);box-sizing:border-box}
+.p.e{background:transparent;box-shadow:none;border:2px dashed var(--line);box-sizing:border-box}
 #front{display:flex;justify-content:center;align-items:center;gap:12px;height:50px;flex:none;background:var(--slot);border-radius:12px;position:relative}
-#front::before{content:'▲ boarding';position:absolute;left:10px;font-size:10px;opacity:.55;letter-spacing:.03em}
-#queue .fl{flex:none;width:26px;height:30px;color:var(--fg);opacity:.6;animation:nudge 1.2s ease-in-out infinite}
+#front::before{content:'▲ boarding';position:absolute;left:10px;font-size:10px;opacity:.8;letter-spacing:.03em}
+#queue .fl{flex:none;width:26px;height:30px;color:var(--fg);opacity:.6;animation:nudge 1.2s ease-in-out 3}
 @keyframes nudge{50%{transform:translate(-2px,-2px)}}
 #queue .ch{flex:none;font-size:13px;opacity:.4;margin:0 -1px;font-weight:700}
 button{background:var(--btn);color:var(--btnfg);border:0;border-radius:10px;padding:10px 14px;font-size:14px}
 /* phone on its side: the lot takes the full height, everything else stacks beside it */
-@media (orientation:landscape) and (max-height:500px){
+@media (orientation:landscape) and (max-height:500px) and (min-width:520px){
  #app{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;gap:6px 12px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
  #lot{grid-area:1/1/7/2}
- h1{grid-area:2/2}#bays{grid-area:3/2}#front{grid-area:4/2}#queue{grid-area:5/2}
+ header{grid-area:2/2}#bays{grid-area:3/2}#front{grid-area:4/2}#queue{grid-area:5/2}
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important}
@@ -101,16 +108,17 @@ button{background:var(--btn);color:var(--btnfg);border:0;border-radius:10px;padd
  .blocker>div{box-shadow:0 0 0 4px #fff,0 0 0 7px #e11}
  button.shake{outline:3px solid #e11}
 }
-</style></head><body><div id="app">
-<h1><span><a id="home" href="../" aria-label="All games" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></svg></a><span><span class="sr">Win streak</span><span aria-hidden="true">🔥</span> <span id="lv">0</span></span></span><span><button id="md" aria-haspopup="dialog">Easy ▾</button> <button id="sh" aria-label="Shuffle bus colors, once per board" title="Shuffle bus colors">🔀</button> <button id="rs">Reset</button> <button id="ng">New game</button></span></h1>
-<div id="lot" role="group" aria-label="Parking lot"></div>
+</style></head><body><main id="app">
+<h1 class="sr">Bus Jam</h1>
+<header><span><a id="home" href="../" aria-label="All games" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></svg></a><span><span class="sr">Win streak</span><span aria-hidden="true">🔥</span> <span id="lv">0</span></span></span><span><button id="md" aria-haspopup="dialog">Easy ▾</button> <button id="sh" aria-label="Shuffle bus colors, once per board" title="Shuffle bus colors">🔀</button> <button id="rs">Reset</button> <button id="ng">New game</button></span></header>
+<div id="lot" role="group" tabindex="-1" aria-label="Parking lot"></div>
 <div id="bays" role="img"></div>
 <div id="front" role="img"></div>
 <div id="queue" role="img"></div>
 <div id="say" class="sr" aria-live="polite"></div>
 <div id="mdlg" class="dlgx" role="dialog" aria-modal="true" aria-labelledby="mt" hidden><div class="box"><h2 id="mt">Difficulty</h2><p>Each mode keeps its own board and win streak.</p><div class="col"><button data-m="e">Easy <small>6×6 · 4 bays</small></button><button data-m="m">Medium <small>9×9 · 5 bays</small></button><button data-m="h">Hard <small>12×12 · 5 bays</small></button><button id="mcan" class="alt">Cancel</button></div></div></div>
 <div id="dlg" class="dlgx" role="dialog" aria-modal="true" aria-labelledby="dt dq" hidden><div class="box"><h2 id="dt"></h2><p id="dq"></p><div class="row"><button id="dn" class="alt">Cancel</button><button id="dy">Yes</button></div></div></div>
-</div>
+</main>
 <script>
 let N=6,NC=4,BAYS=4,hard=false,mode='e';
 const MODES={e:{name:'Easy',N:6,NC:4,BAYS:4,F:3,hard:false,tries:600,count:l=>Math.min(8+l,11)},
@@ -223,7 +231,7 @@ const ppl=x=>{const c=COL[x%10],O='#1b1f24',dk=shade(c,.62),dress=x>=10;
  +`<rect x="12" y="${dress?42:36}" width="7" height="${dress?14:19}" rx="3.5" fill="${dress?'#ffd9b8':dk}" stroke="${O}" stroke-width="2.5"/><rect x="21" y="${dress?42:36}" width="7" height="${dress?14:19}" rx="3.5" fill="${dress?'#ffd9b8':dk}" stroke="${O}" stroke-width="2.5"/>`
  +(dress?`<path d="M13 23 Q20 19 27 23 L33 46 Q20 50 7 46Z" fill="${c}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`
         :`<rect x="9" y="21" width="22" height="22" rx="9" fill="${c}" stroke="${O}" stroke-width="2.5"/>`)
- +mark(x%10,20,dress?36:32,7.5)
+ +mark(x%10,20,dress?36:32,7.5,4)
  +`<circle cx="20" cy="12" r="9" fill="#ffd9b8" stroke="${O}" stroke-width="2.5"/>`
  +`<path d="M11.5 11 Q12 3 20 3 Q28 3 28.5 11 Q24 7 20 8 Q15 8 11.5 11Z" fill="#5a3a26" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`
  +(dress?`<path d="M11 10 Q9 18 12 21 M29 10 Q31 18 28 21" fill="none" stroke="#5a3a26" stroke-width="3" stroke-linecap="round"/>`:'')
@@ -316,7 +324,7 @@ function busEl(b,cls){const e=document.createElement('div'),w=hor(b)?b.len:1,h=h
  e.innerHTML=`<div class="lift">${veh(b)}</div>`;return e}
 function render(){
  save();
- $('lv').textContent=level;$('sh').disabled=used;$('sh').style.opacity=used?.4:1;
+ $('lv').textContent=level;$('sh').setAttribute('aria-disabled',used);$('sh').style.opacity=used?.4:1;
  // the lot only needs rebuilding when the buses change; boarding ticks just move passengers
  const lot=$('lot'),lk=mode+'|'+buses.map(b=>b.x+','+b.y+','+b.len+','+b.d+','+b.c).join(';');
  if(lk!=lotKey){lotKey=lk;
@@ -326,8 +334,8 @@ function render(){
   const els=buses.map(b=>{const e=busEl(b,'bus');e.tabIndex=0;e.setAttribute('role','button');
    e.setAttribute('aria-label',`${vname(b)} facing ${['up','right','down','left'][b.d]}, row ${b.y+1}, column ${b.x+1}`);
    lot.appendChild(e);return e});
-  if(at>=0&&els.length)els[Math.min(at,els.length-1)].focus()}
- $('bays').innerHTML=bays.map(s=>s?`<div class="bay"><div class="b" style="background:${COL[s.c]};width:${s.k*13}%"><svg viewBox="0 0 24 24" aria-hidden="true">${mark(s.c,12,12,9)}</svg></div><div class="seats">${[...Array(s.k)].map((_,i)=>`<div class="seat" style="${i<s.n?`background:${COL[s.c]};border-color:${COL[s.c]}`:''}"></div>`).join('')}</div></div>`:'<div class="bay" style="opacity:.5">empty</div>').join('');
+  if(at>=0)(els[Math.min(at,els.length-1)]||lot).focus()} // keep the keyboard's place, even as the last bus leaves
+ $('bays').innerHTML=bays.map(s=>s?`<div class="bay"><div class="b" style="background:${COL[s.c]};width:${s.k*13}%"><svg viewBox="0 0 24 24" aria-hidden="true">${mark(s.c,12,12,8.5,5)}</svg></div><div class="seats">${[...Array(s.k)].map((_,i)=>`<div class="seat${i<s.n?` on" style="background:${COL[s.c]}`:''}"></div>`).join('')}</div></div>`:'<div class="bay none">empty</div>').join('');
  const F=FRONT(),rest=queue.slice(F),SHOW=hard?7:8;
  $('front').innerHTML=[...Array(F)].map((_,i)=>i<queue.length?`<div class="p f">${ppl(queue[i])}</div>`:'<div class="p f e"></div>').join('');
  $('queue').innerHTML=(rest.length?'<svg class="fl" viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 24H11a5 5 0 0 1-5-5V5"/><path d="M1 10l5-5 5 5"/></svg>':'')+rest.slice(0,SHOW).map((c,i)=>(i?'<span class="ch">‹</span>':'')+`<div class="p" style="opacity:${1-i*.06}">${ppl(c)}</div>`).join('')+(rest.length>SHOW?`<span>+${rest.length-SHOW}</span>`:'');
@@ -336,11 +344,19 @@ function render(){
  $('front').setAttribute('aria-label','Boarding row: '+names(queue.slice(0,F)));
  $('queue').setAttribute('aria-label','Next in line: '+names(rest.slice(0,SHOW))+(rest.length>SHOW?`, and ${rest.length-SHOW} more`:''));
 }
-// small cells still get a 44px target: a tap just outside a vehicle picks the nearest one
+// small cells still get a 44px target: a tap just outside a vehicle picks the nearest one.
+// the bus goes on release, so sliding off it first cancels the tap
+let held=null;
+const slop=()=>Math.max(0,(44-$('lot').clientWidth/N)/2);
+const gap=(e,ev)=>{const r=e.getBoundingClientRect();return Math.hypot(Math.max(r.left-ev.clientX,0,ev.clientX-r.right),Math.max(r.top-ev.clientY,0,ev.clientY-r.bottom))};
 $('lot').onpointerdown=ev=>{if(ev.button||ev.isPrimary===false)return;ev.preventDefault();
- const els=[...$('lot').querySelectorAll('.bus')],slop=Math.max(0,(44-$('lot').clientWidth/N)/2);let best=-1,bd=Infinity;
- els.forEach((e,i)=>{const r=e.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-ev.clientX,0,ev.clientX-r.right),Math.max(r.top-ev.clientY,0,ev.clientY-r.bottom));if(d<bd){bd=d;best=i}});
- if(best>=0&&bd<=slop)tap(best,els[best])};
+ const els=[...$('lot').querySelectorAll('.bus')];let best=null,bd=Infinity;
+ els.forEach(e=>{const d=gap(e,ev);if(d<bd){bd=d;best=e}});
+ held=best&&bd<=slop()?{e:best,id:ev.pointerId}:null};
+addEventListener('pointerup',ev=>{if(!held||ev.pointerId!=held.id)return;
+ const {e}=held,i=[...$('lot').querySelectorAll('.bus')].indexOf(e);held=null;
+ if(i>=0&&!shown&&gap(e,ev)<=Math.max(slop(),12))tap(i,e)}); // 12px lets a finger roll a little
+addEventListener('pointercancel',()=>{held=null});
 // keyboard, and screen readers that send a click with no pointer
 function press(ev){const e=ev.target.closest('.bus');if(!e)return;ev.preventDefault();tap([...$('lot').querySelectorAll('.bus')].indexOf(e),e)}
 $('lot').onkeydown=ev=>{if((ev.key=='Enter'||ev.key==' ')&&!ev.repeat)press(ev)};
@@ -432,14 +448,18 @@ function doShuffle(){ // swap colors only among buses of the same length, keepin
   ix.forEach((i,k)=>nc[i]=buses[ix[(k+1)%ix.length]].c)});
  if(same())return false; // every length group is a single color: nothing can be swapped
  buses.forEach((b,i)=>b.c=nc[i]);used=true;return true}
-$('sh').onclick=()=>{if(doShuffle()){render();say('Bus colors shuffled')}else{flash($('sh'),'shake');say('No colors can be swapped')}};
+$('sh').onclick=()=>{if(doShuffle()){render();say('Bus colors shuffled')}else{flash($('sh'),'shake');say(used?'Shuffle is already used on this board':'No colors can be swapped')}};
 function fit(){const app=$('app'),lot=$('lot'),v=window.visualViewport;
- const H=Math.round(v?v.height*v.scale:innerHeight); // times scale, so pinching to zoom does not shrink the lot
+ const y=window.scrollY,H=Math.round(v?v.height*v.scale:innerHeight); // times scale, so pinching to zoom does not shrink the lot
  app.style.height=H+'px';lot.style.width='0px';
  const cs=getComputedStyle(app),px=k=>parseFloat(cs[k]);let w=app.clientWidth-px('paddingLeft')-px('paddingRight'),h;
- if(window.matchMedia?.('(orientation:landscape) and (max-height:500px)').matches){h=H-px('paddingTop')-px('paddingBottom');w-=innerWidth>640?352:312} // leave room beside the lot for the header
+ if(window.matchMedia?.('(orientation:landscape) and (max-height:500px) and (min-width:520px)').matches){h=H-px('paddingTop')-px('paddingBottom');w-=innerWidth>640?352:312} // leave room beside the lot for the header
  else h=H-($('queue').getBoundingClientRect().bottom-app.getBoundingClientRect().top+px('paddingBottom'));
- lot.style.width=Math.max(120,Math.min(w,h))+'px'}
+ const scroll=h<190; // too short, as at 400% zoom: let the page scroll rather than cut anything off
+ document.documentElement?.classList.toggle('scroll',scroll);
+ if(scroll){app.style.height='auto';h=Math.max(N*24,H-20)}
+ lot.style.width=Math.max(120,Math.min(w,h))+'px';
+ if(scroll)scrollTo(0,y)} // measuring shrinks the page for a moment, which can lose the place
 // only where the game sits in a games folder, so there is a list to go back to
 const hosted=/\/games\/[^/]+\/(index\.html)?$/.test(location.pathname);
 $('home').hidden=!hosted;
@@ -448,6 +468,7 @@ $('home').onclick=ev=>{if(navigator.onLine===false){ev.preventDefault();ask('The
 // sw.js keeps a copy of the game for offline play
 if(hosted&&typeof navigator=='object'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe(document.querySelector('header')); // larger text can wrap the buttons
 {const d=stored();if(d){saves=d.saves;if(Object.keys(MODES).includes(d.mode))mode=savedMode=d.mode}}
 setMode(mode);setTimeout(fit,300);
 </script></body></html>
