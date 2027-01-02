@@ -14,7 +14,7 @@ A casual bus-parking color-matching puzzle for phones. The whole game lives in o
   - **Reset** puts the same board back and keeps the streak.
   - **New game** deals a fresh board and resets the streak, after a confirm.
   - **🔀 Shuffle** works once per round. It swaps colors only among buses of the same length, which keeps seats and passengers balanced. If random swaps keep coming up identical it rotates colors within each length instead, and flashes the button when every length group is a single color and nothing can be swapped.
-  - **Mode button** (the current mode's name with a ▾) opens a picker for Easy, Medium and Hard. Each mode keeps its own streak and its own board in progress, so switching away and back resumes where you left off.
+  - **Mode button** (the current mode's name with a ▾, with `aria-expanded`) opens a picker for Easy, Medium and Hard, a `radiogroup` of `radio` buttons with `aria-checked` on the current mode. Each mode keeps its own streak and its own board in progress, so switching away and back resumes where you left off.
   - **Keyboard:** Tab moves between buses and buttons, Enter or Space drives a bus out, and Escape cancels a dialog. Escape does nothing on the win and game over dialogs, where the player has to choose, or on the offline notice, which only has an OK button.
   - **Home button** (house icon) links to `../`, the list of games. It only shows when the page address is `/games/<name>/`. The board is already saved, so the game resumes on return.
 - **Saving:** the current mode, and every mode's streak and board, are saved in `localStorage` and restored on reload. Writes are throttled to about once a second, with a final write on page hide. A saved board is sanity-checked before it is resumed (buses, bays, queue, and that seats match passengers), so a corrupt or hand-edited one is replaced rather than crashing or stranding the game. The streak is kept if it is readable. With several tabs open, a tab only writes the modes played in it, and picks up newer saves when you return to it. If storage is blocked, the game still works but forgets on reload.
@@ -51,11 +51,11 @@ Each mode's `hard` flag (true for Medium and Hard) switches on the larger arrow 
 - `ppl(x)`: passenger figures. A queue value of `x % 10` is the color index, and `x >= 10` means the dress variant.
 - `paint()`: the asphalt lot with dashed cell lines and corner "+" marks.
 - `fit()`: sizes the lot to the visible screen height, so nothing needs scrolling on phones. It multiplies by the zoom scale, so pinching to zoom does not shrink the lot. On a screen too short for everything, as at 400% zoom, it adds the `.scroll` class so the page scrolls instead of being cut off. On a phone held sideways (landscape, up to 500px tall and at least 520px wide) the lot sits on the left with everything else beside it.
-- **Screen edges:** the page uses `viewport-fit=cover`, so every edge needs its own `env(safe-area-inset-*)` padding: top and bottom on `#app`, left and right on `body`, all four on the dialogs. A folded iPhone Duo has its status icons down the right side. Safari keeps pages clear of them, but full-screen in-app web views do not, so test there too.
-- `ask()`, `showDlg()`, `closeDlg()`: the custom confirm and win/lose dialog, and the mode picker. They move keyboard focus into the dialog, make the rest of the page `inert`, and put focus back after. Browser alerts are blocked where the game is hosted.
+- **Screen edges:** the page uses `viewport-fit=cover`, so every edge needs its own `env(safe-area-inset-*)` padding: top and bottom on `#app`, left and right on `body`, all four on the dialogs. `apple-mobile-web-app-status-bar-style` is `black-translucent`, so a Home Screen app draws under the status bar and the same top padding applies. A folded iPhone Duo has its status icons down the right side. Safari keeps pages clear of them, but full-screen in-app web views do not, so test there too.
+- `ask()`, `showDlg()`, `closeDlg()`: the custom confirm and win/lose dialog, and the mode picker. They move keyboard focus into the dialog, make the rest of the page `inert` except the `#say` live region (which must keep announcing), and put focus back after. `hideDlg()` also resets the mode button's `aria-expanded`. Browser alerts are blocked where the game is hosted.
 
 ## Accessibility
-The target is WCAG 2.2 AA. Keep to these when changing the look or the controls:
+The target is WCAG 2.2 AA. We meet it on everything except small screens, where Hard cells fall under the 24px target (see the known gap below). Keep to these when changing the look or the controls:
 - Text needs 4.5:1 contrast in both themes. Symbols, outlines and focus rings need 3:1. `--line` passes on `--slot` in both themes.
 - White color symbols need a dark edge (the last argument of `mark()`), because white alone is too faint on orange and green.
 - Taps act on release, not on press.
@@ -72,7 +72,7 @@ The target is WCAG 2.2 AA. Keep to these when changing the look or the controls:
 
 ## Icons (`assets/`)
 - `icon.svg`: the browser tab icon. A simplified bus on a 16-unit grid, so it stays clear at 16px on light and dark tabs.
-- `icon-180.png` (iPhone Home Screen), `icon-192.png` and `icon-512.png` (manifest, and tabs without SVG icons): a more detailed bus on a road. They fill the whole square, because iPhones round the corners themselves.
+- `icon-180.png` (iPhone Home Screen), `icon-192.png` and `icon-512.png` (manifest, and tabs without SVG icons): a more detailed bus on a road. They fill the whole square, because iPhones round the corners themselves. The manifest also lists `icon.svg` with `sizes: "any"`, which browsers that support SVG icons use for a sharper picture.
 - `icon-maskable-192.png` and `icon-maskable-512.png` (Android Home Screen): the same picture with a smaller bus. Android crops icons to a circle or other shape, so the bus must stay inside the middle 80%. They are drawn from `icon-maskable.svg`, which sits outside `assets/` because it is not published.
 - Keep all PNGs free of transparency, which iPhones fill with black.
 - The manifest `id` is how phones recognize an installed game, so never change it.

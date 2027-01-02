@@ -29,7 +29,7 @@ There are three difficulties, and boards get harder as your win streak grows:
 
 Your boards and streaks are saved in your browser. To play full screen, use your phone's **Add to Home Screen** option.
 
-The game is built to meet WCAG 2.2 AA: it has color symbols, keyboard play, readable contrast in light and dark themes, and support for zoom and reduced motion.
+The game aims for WCAG 2.2 AA: it has color symbols, keyboard play, readable contrast in light and dark themes, and support for zoom and reduced motion. On the smallest phones, cells in Hard mode can be under the 24px target size; everywhere else it meets the standard.
 
 It also works offline. Open it once from the Home Screen icon while you are online, and after that it opens without a connection.
 
