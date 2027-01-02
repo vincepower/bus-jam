@@ -15,7 +15,7 @@ A casual bus-parking color-matching puzzle for phones. The whole game lives in o
   - **New game** deals a fresh board and resets the streak, after a confirm.
   - **🔀 Shuffle** works once per round. It swaps colors only among buses of the same length, which keeps seats and passengers balanced. If random swaps keep coming up identical it rotates colors within each length instead, and flashes the button when every length group is a single color and nothing can be swapped.
   - **Mode button** (the current mode's name with a ▾) opens a picker for Easy, Medium and Hard. Each mode keeps its own streak and its own board in progress, so switching away and back resumes where you left off.
-  - **Keyboard:** Tab moves between buses and buttons, Enter or Space drives a bus out, and Escape cancels a dialog. Escape does nothing on the win and game over dialogs, where the player has to choose.
+  - **Keyboard:** Tab moves between buses and buttons, Enter or Space drives a bus out, and Escape cancels a dialog. Escape does nothing on the win and game over dialogs, where the player has to choose, or on the offline notice, which only has an OK button.
   - **Home button** (house icon) links to `../`, the list of games. It only shows when the page address is `/games/<name>/`. The board is already saved, so the game resumes on return.
 - **Saving:** the current mode, and every mode's streak and board, are saved in `localStorage` and restored on reload. Writes are throttled to about once a second, with a final write on page hide. A saved board is sanity-checked before it is resumed (buses, bays, queue, and that seats match passengers), so a corrupt or hand-edited one is replaced rather than crashing or stranding the game. The streak is kept if it is readable. With several tabs open, a tab only writes the modes played in it, and picks up newer saves when you return to it. If storage is blocked, the game still works but forgets on reload.
 - **Offline:** once the hosted game has been opened online, it opens without a connection. An iPhone Home Screen app has its own storage, so it must be opened from its icon once while online. The home button explains that the games list needs a connection instead of leaving the game.
@@ -45,7 +45,7 @@ Each mode's `hard` flag (true for Medium and Hard) switches on the larger arrow 
 - `say()`: announces moves to screen readers. `render()` keeps the labels on the buses, bays and queue up to date.
 - `doShuffle()`: the 🔀 button's logic, returning whether the colors actually changed.
 - `car(b)`: the 1-cell vehicle, a station wagon. It is drawn in side view when moving left or right, and as a front or back view when moving down or up.
-- `veh(b)`: buses (2 and 3 cells), drawn by `vehDraw()` and cached per length/direction/color in `vehCache`, since colors repeat across a board. The roof is on top, and the side, front or rear face always shows toward the bottom of the screen.
+- `veh(b)`: buses (2 and 3 cells), drawn by `vehDraw()` and cached per length/direction/color and `hard` flag in `vehCache`, since colors repeat across a board. The roof is on top, and the side, front or rear face always shows toward the bottom of the screen.
 - `mark()`: draws a color's symbol. A new color needs an entry in `COL`, `CNAME` and here.
 - `arrowSvg()`: draws the white block arrow inside a given box.
 - `ppl(x)`: passenger figures. A queue value of `x % 10` is the color index, and `x >= 10` means the dress variant.
@@ -75,7 +75,7 @@ Node is not installed on this Mac, so run the board test with the built-in engin
 - For each mode at three streaks it deals 200 boards and checks that they follow the dealing rules, that seats match passengers, that every board can be won, and that Hard is harder than Medium.
 - It also checks Shuffle, blocked and full-bay taps, winning, losing and retrying, dialogs opened while passengers board, mode switching, reloads, two tabs, blocked storage, corrupt saves, and `sw.js` with the network failing, slow or updated.
 - Boards are random. The first line printed is the seed; to repeat a run, add `-- SEED` to the command.
-- GitHub runs it on every push (`.github/workflows/test.yml`).
+- GitHub runs it on every push and pull request (`.github/workflows/test.yml`).
 - Run it after changing `MODES`, `gen()`, `newLevel()`, `solve()`, `tap()`, `tick()`, `doShuffle()`, the dialogs, the saving code or `sw.js`.
 - It runs the game's real script, and plays each winning order from `solve()` through the real `tap()` and `tick()`.
 - It does not cover touch or layout. Check those in a browser at 320×568, 375×667 and 390×760, and sideways at 568×320 and 750×340. Check Easy with four long buses parked, and Medium with a two-digit streak, which are the tightest fits.
